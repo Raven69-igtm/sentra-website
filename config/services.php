@@ -39,4 +39,14 @@ return [
         'project_id' => env('FIREBASE_PROJECT_ID'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL') . '/api/auth/google/callback'),
+        'allowed_client_ids' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('GOOGLE_ALLOWED_CLIENT_IDS', (string) env('GOOGLE_CLIENT_ID', '')))
+        ))),
+    ],
+
 ];
