@@ -33,3 +33,5 @@ start-websocket.sh
 /.qoder
 /public/uploads/pjsrk
 /storage/framework/lsp-*.php
+/backup
+*.sql
