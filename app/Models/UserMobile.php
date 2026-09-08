@@ -18,14 +18,24 @@ class UserMobile extends Authenticatable
         'notelp',
         'nama',
         'email',
+        'google_id',
+        'avatar',
+        'email_verified_at',
+        'jenis_kelamin',
+        'alamat',
         'password',
+        'has_password',
         'role',
         'is_active',
+        'last_login_at',
+        'last_login_ip',
         'emerquest',
         'answquest',
         'otp',
         'otp_expiry',
-        'fcm_token'
+        'otp_reset_token',
+        'otp_reset_token_expiry',
+        'fcm_token',
     ];
 
     protected $hidden = [
@@ -33,6 +43,8 @@ class UserMobile extends Authenticatable
         'remember_token',
         'otp',
         'otp_expiry',
+        'otp_reset_token',
+        'otp_reset_token_expiry',
         'answquest',
         'fcm_token',
     ];
@@ -52,5 +64,9 @@ class UserMobile extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'otp_expiry' => 'datetime',
+        'otp_reset_token_expiry' => 'datetime',
+        'last_login_at' => 'datetime',
+        'is_active' => 'boolean',
+        'has_password' => 'boolean',
     ];
 }
