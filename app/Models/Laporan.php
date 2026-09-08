@@ -169,6 +169,17 @@ class Laporan extends Model
     }
 
     /**
+     * Riwayat rujukan eksternal oleh Admin PPA (mendukung multi-rujukan paralel
+     * dan tetap tersimpan permanen meski laporan sudah berstatus 'selesai').
+     */
+    public function rujukan()
+    {
+        return $this->hasMany(RujukanLaporan::class, 'id_laporan', 'id_laporan')
+            ->orderByDesc('dirujuk_at')
+            ->orderByDesc('id');
+    }
+
+    /**
      * Laporan yang dikirim lewat fitur "Laporan Cepat" di mobile.
      *
      * Alur data: mobile (PppaQuickReportScreen) → POST /api/laporan-cepat →
@@ -208,12 +219,7 @@ class Laporan extends Model
 
     /**
      * Laporan yang berasal dari Dinsos sendiri: layanan PJSRK atau kategori
-     * legacy Dinsos. Laporan PPA yang berstatus 'dirujuk' TIDAK termasuk,
-     * sehingga rekap Dinsos tidak memuat data PPA.
-     *
-     * Dipakai khusus untuk Rekapan. Jangan dipakai sebagai pengganti
-     * forUser() pada daftar operasional — daftar operasional tetap harus
-     * menampilkan rujukan dari PPA.
+     * legacy Dinsos. PPA dan Dinsos terisolasi penuh demi privasi korban.
      */
     public function scopeLaporanDinsos($query)
     {
@@ -244,10 +250,12 @@ class Laporan extends Model
             });
         }
 
+        // Batas privasi penuh: Admin Dinsos hanya melihat laporan wilayah Dinsos
+        // (PJSRK & kategori legacy Dinsos), tidak pernah melihat laporan PPA
+        // termasuk yang berstatus 'dirujuk'.
         if (method_exists($user, 'isAdminDinsos') && $user->isAdminDinsos()) {
             return $query->where(function ($q) {
                 $q->whereIn('layanan_pjsrk', array_keys(self::LAYANAN_PJSRK))
-                    ->orWhere('status', 'dirujuk')
                     ->orWhere(function ($legacy) {
                         $legacy->whereNull('layanan_pjsrk')
                             ->whereIn('kategori', self::DINSOS_CATEGORIES);
@@ -280,7 +288,6 @@ class Laporan extends Model
 
         if (method_exists($user, 'isAdminDinsos') && $user->isAdminDinsos()) {
             return in_array($this->layanan_pjsrk, array_keys(self::LAYANAN_PJSRK), true)
-                || $this->status === 'dirujuk'
                 || (empty($this->layanan_pjsrk) && in_array($this->kategori, self::DINSOS_CATEGORIES, true));
         }
 
