@@ -48,9 +48,13 @@ class Akun extends Authenticatable
         'notelp',
         'nama',
         'email',
+        'google_id',
+        'avatar',
+        'email_verified_at',
         'jenis_kelamin',
         'alamat',
         'password',
+        'has_password',
         'role',
         'is_active',
         'last_login_at',
@@ -60,11 +64,16 @@ class Akun extends Authenticatable
         'answquest',
         'otp',
         'otp_expiry',
+        'otp_reset_token',
+        'otp_reset_token_expiry',
     ];
 
     protected $casts = [
+        'email_verified_at' => 'datetime',
         'otp_expiry' => 'datetime',
+        'otp_reset_token_expiry' => 'datetime',
         'is_active' => 'boolean',
+        'has_password' => 'boolean',
         'last_login_at' => 'datetime',
         'last_logout_at' => 'datetime',
     ];
@@ -211,6 +220,33 @@ class Akun extends Authenticatable
         return $this->role === $roles;
     }
 
+    /**
+     * Cache nama izin dalam satu siklus request agar pengecekan sidebar & route tidak N+1.
+     *
+     * @var array<int, string>|null
+     */
+    protected ?array $cachedPermissionNames = null;
+
+    public function permissionNames(): array
+    {
+        if ($this->cachedPermissionNames !== null) {
+            return $this->cachedPermissionNames;
+        }
+
+        $role = $this->roleRelation()->with('permissions:id,name')->first();
+        $this->cachedPermissionNames = $role
+            ? $role->permissions->pluck('name')->values()->all()
+            : [];
+
+        return $this->cachedPermissionNames;
+    }
+
+    public function flushPermissionCache(): void
+    {
+        $this->cachedPermissionNames = null;
+        $this->unsetRelation('roleRelation');
+    }
+
     public function hasPermission(string $permission): bool
     {
         // Superadmin bypasses all permission checks
@@ -218,12 +254,79 @@ class Akun extends Authenticatable
             return true;
         }
 
-        $role = $this->roleRelation;
-        if (!$role) {
-            return false;
+        return in_array($permission, $this->permissionNames(), true);
+    }
+
+    /**
+     * Lolos jika akun memiliki minimal satu dari daftar izin yang diminta.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function hasAnyPermission(array $permissions): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
         }
 
-        return $role->permissions()->where('permissions.name', $permission)->exists();
+        if ($permissions === []) {
+            return true;
+        }
+
+        $owned = $this->permissionNames();
+
+        foreach ($permissions as $permission) {
+            if (in_array($permission, $owned, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * URL foto profil yang siap ditampilkan di <img> (null jika belum memiliki foto).
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        $raw = trim((string) ($this->attributes['avatar'] ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+            return $raw;
+        }
+
+        $relative = ltrim($raw, '/');
+        $fullPath = public_path($relative);
+        if (is_file($fullPath)) {
+            return asset($relative) . '?v=' . filemtime($fullPath);
+        }
+
+        return null;
+    }
+
+    /**
+     * Hapus berkas avatar lokal lama jika berada di dalam public/uploads/avatars/.
+     */
+    public function deleteLocalAvatar(): void
+    {
+        $raw = ltrim(trim((string) ($this->attributes['avatar'] ?? '')), '/');
+        if ($raw === '' || ! str_starts_with($raw, 'uploads/avatars/')) {
+            return;
+        }
+
+        $avatarsDir = realpath(public_path('uploads/avatars'));
+        $fullPath = realpath(public_path($raw));
+
+        if (
+            $avatarsDir !== false
+            && $fullPath !== false
+            && is_file($fullPath)
+            && str_starts_with($fullPath, $avatarsDir . DIRECTORY_SEPARATOR)
+        ) {
+            @unlink($fullPath);
+        }
     }
 
     public function setPasswordAttribute($value)
@@ -238,6 +341,10 @@ class Akun extends Authenticatable
 
     public function getNotelpAttribute($value)
     {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
         try {
             return Crypt::decryptString($value);
         } catch (\Exception $e) {
@@ -247,6 +354,8 @@ class Akun extends Authenticatable
 
     public function setNotelpAttribute($value)
     {
-        $this->attributes['notelp'] = Crypt::encryptString($value);
+        $this->attributes['notelp'] = ($value === null || $value === '')
+            ? null
+            : Crypt::encryptString($value);
     }
 }
