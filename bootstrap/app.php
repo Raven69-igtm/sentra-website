@@ -14,8 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Percayai header reverse proxy (Caddy / Cloudflare Tunnel) agar URL HTTPS & IP asli terbaca akurat.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
+            'permission' => \App\Http\Middleware\EnsurePermission::class,
             'mobile.account' => \App\Http\Middleware\EnsureMobileAccount::class,
         ]);
 
