@@ -93,4 +93,11 @@ class LaporanMobile extends Model
     {
         return $this->hasOne(DetailPjsrk::class, 'id_laporan', 'id_laporan');
     }
+
+    public function rujukan()
+    {
+        return $this->hasMany(RujukanLaporan::class, 'id_laporan', 'id_laporan')
+            ->orderByDesc('dirujuk_at')
+            ->orderByDesc('id');
+    }
 }
