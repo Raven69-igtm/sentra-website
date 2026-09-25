@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\{Akun, LaporanMobile, DetailPelapor, DetailTerlapor, DetailPenerimaManfaat, DetailKasus, InformasiAnak};
+use App\Models\{Akun, Laporan, LaporanMobile, DetailPelapor, DetailTerlapor, DetailPenerimaManfaat, DetailKasus, InformasiAnak};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,32 +17,87 @@ class LaporanControllerMobile extends Controller
     public function trackReport(Request $request)
     {
         $data = $request->validate([
-            'id_laporan' => 'required|exists:laporan,id_laporan'
+            'id_laporan' => ['required', 'string', 'max:64'],
+            'scope' => ['nullable', 'in:ppa,pjsrk'],
+        ], [
+            'id_laporan.required' => 'Masukkan ID laporan terlebih dahulu.',
         ]);
 
-        $laporan = LaporanMobile::with([
-            'detailPelapor',
-            'detailTerlapor',
-            'detailPenerimaManfaat',
-            'detailKasus',
-            'detailPjsrk',
-            // Relasi informasi anak berada di bawah penerima manfaat
-            // (satu penerima bisa memiliki lebih dari satu anak).
-            'detailPenerimaManfaat.informasi_anak',
-        ])
-            ->where('id_laporan', $data['id_laporan'])
-            ->first();
+        $idLaporan = strtoupper(trim((string) $data['id_laporan']));
+        $scope = $data['scope'] ?? null;
 
-        if (!$laporan) {
+        $query = LaporanMobile::whereRaw('UPPER(id_laporan) = ?', [$idLaporan]);
+        if ($scope === 'pjsrk') {
+            $query->whereNotNull('layanan_pjsrk')->where('layanan_pjsrk', '!=', '');
+        } elseif ($scope === 'ppa') {
+            $query->where(function ($q) {
+                $q->whereNull('layanan_pjsrk')->orWhere('layanan_pjsrk', '');
+            });
+        }
+
+        $laporan = $query->first();
+
+        if (! $laporan) {
+            $notFoundMessage = match ($scope) {
+                'pjsrk' => 'Laporan PJSRK dengan ID tersebut tidak ditemukan. Periksa kembali nomor tiket Anda.',
+                'ppa' => 'Laporan PPA dengan ID tersebut tidak ditemukan. Periksa kembali nomor tiket Anda.',
+                default => 'Laporan dengan ID tersebut tidak ditemukan. Periksa kembali nomor tiket Anda.',
+            };
+
             return response()->json([
-                'message' => 'Laporan tidak ditemukan'
+                'success' => false,
+                'message' => $notFoundMessage,
             ], 404);
         }
 
+        $authUser = $request->user('sanctum') ?? $request->user();
+        $isPjsrk = ! empty($laporan->layanan_pjsrk);
+        $isOwner = $authUser !== null && (int) $authUser->id_akun === (int) $laporan->id_akun;
+        $isAuthorizedAdmin = $authUser !== null
+            && in_array($authUser->role, Akun::WEB_ROLES, true)
+            && (
+                $authUser->role === 'superadmin'
+                || ($authUser->role === 'admin_dinsos' && $isPjsrk)
+                || ($authUser->role === 'admin_ppa' && ! $isPjsrk)
+            );
+
+        $layananKey = $isPjsrk ? (string) $laporan->layanan_pjsrk : null;
+        $ringkasan = [
+            'id_laporan' => $laporan->id_laporan,
+            'status' => $laporan->status,
+            'judul' => $laporan->judul,
+            'layanan_pjsrk' => $layananKey,
+            'layanan_label' => $layananKey !== null
+                ? (Laporan::LAYANAN_PJSRK[$layananKey] ?? $layananKey)
+                : 'Layanan PPA',
+            'created_at' => optional($laporan->created_at)->toIso8601String(),
+            'updated_at' => optional($laporan->updated_at)->toIso8601String(),
+        ];
+
+        $fullDetail = null;
+        if ($isOwner || $isAuthorizedAdmin) {
+            $laporan->load([
+                'detailPelapor',
+                'detailTerlapor',
+                'detailPenerimaManfaat',
+                'detailKasus',
+                'detailPjsrk',
+                // Relasi informasi anak berada di bawah penerima manfaat
+                // (satu penerima bisa memiliki lebih dari satu anak).
+                'detailPenerimaManfaat.informasi_anak',
+                // Hanya kirim metadata rujukan yang aman untuk pelapor (tanpa catatan_petugas internal)
+                'rujukan:id,id_laporan,instansi_tujuan,jenis_layanan,pesan_pelapor,dirujuk_at',
+            ]);
+            $fullDetail = $laporan;
+        }
+
         return response()->json([
+            'success' => true,
             'message' => 'Laporan ditemukan',
             'status' => $laporan->status,
-            'laporan' => $laporan
+            'is_owner' => $isOwner,
+            'ringkasan' => $ringkasan,
+            'laporan' => $fullDetail,
         ]);
     }
 
@@ -279,7 +334,15 @@ class LaporanControllerMobile extends Controller
         }
 
         $query = LaporanMobile::where('id_akun', $authUser->id_akun)
-            ->with(['detailPelapor', 'detailTerlapor', 'detailPenerimaManfaat', 'detailKasus', 'detailPjsrk', 'detailPenerimaManfaat.informasi_anak']);
+            ->with([
+                'detailPelapor',
+                'detailTerlapor',
+                'detailPenerimaManfaat',
+                'detailKasus',
+                'detailPjsrk',
+                'detailPenerimaManfaat.informasi_anak',
+                'rujukan:id,id_laporan,instansi_tujuan,jenis_layanan,pesan_pelapor,dirujuk_at',
+            ]);
 
         $this->applyScopeFilter($query, $request->query('scope'));
 
@@ -298,7 +361,15 @@ class LaporanControllerMobile extends Controller
 
         $query = LaporanMobile::where('id_akun', $authUser->id_akun)
             ->where('status', $status)
-            ->with(['detailPelapor', 'detailTerlapor', 'detailPenerimaManfaat', 'detailKasus', 'detailPjsrk', 'detailPenerimaManfaat.informasi_anak']);
+            ->with([
+                'detailPelapor',
+                'detailTerlapor',
+                'detailPenerimaManfaat',
+                'detailKasus',
+                'detailPjsrk',
+                'detailPenerimaManfaat.informasi_anak',
+                'rujukan:id,id_laporan,instansi_tujuan,jenis_layanan,pesan_pelapor,dirujuk_at',
+            ]);
 
         $this->applyScopeFilter($query, $request->query('scope'));
 
@@ -439,6 +510,7 @@ class LaporanControllerMobile extends Controller
             'detailKasus',
             'detailPjsrk',
             'detailPenerimaManfaat.informasi_anak',
+            'rujukan:id,id_laporan,instansi_tujuan,jenis_layanan,pesan_pelapor,dirujuk_at',
         ])
             ->search($keyword, (int) $authUser->id_akun);
 
