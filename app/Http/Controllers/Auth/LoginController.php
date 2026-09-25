@@ -23,6 +23,17 @@ class LoginController extends Controller
             'password' => ['required'],
         ]);
 
+        // Cek apakah IP pemohon sedang diblokir sementara oleh Superadmin
+        $blockedEntry = $this->findActiveBlockedIp((string) $request->ip());
+        if ($blockedEntry !== null) {
+            $this->recordFailedLogin('ip_blocked');
+            $untilLabel = \Carbon\Carbon::parse($blockedEntry['expires_at'])->locale('id')->translatedFormat('d M Y, H:i');
+
+            return back()->withErrors([
+                'login' => "Akses login dari alamat IP Anda sedang diblokir sementara hingga {$untilLabel}. Hubungi Superadmin jika ini kekeliruan.",
+            ]);
+        }
+
         // Proteksi brute force berbasis konfigurasi max_login_attempts
         $maxAttempts = (int) (\App\Models\SystemSetting::get('max_login_attempts', 5));
         $throttleKey = \Illuminate\Support\Str::transliterate(
@@ -108,12 +119,52 @@ class LoginController extends Controller
         }
 
         $description = match ($reason) {
-            'throttled' => "Percobaan login ditolak: terlalu banyak percobaan gagal (email: {$email}).",
-            'inactive'  => "Percobaan login ditolak: akun dinonaktifkan ({$user->nama}).",
-            'role'      => "Percobaan login ditolak: role tidak diizinkan masuk panel web ({$user->role}).",
-            default     => "Percobaan login gagal: email atau password salah (email: {$email}).",
+            'ip_blocked' => "Percobaan login ditolak: alamat IP sedang diblokir sementara (email: {$email}).",
+            'throttled'  => "Percobaan login ditolak: terlalu banyak percobaan gagal (email: {$email}).",
+            'inactive'   => "Percobaan login ditolak: akun dinonaktifkan ({$user->nama}).",
+            'role'       => "Percobaan login ditolak: role tidak diizinkan masuk panel web ({$user->role}).",
+            default      => "Percobaan login gagal: email atau password salah (email: {$email}).",
         };
 
         ActivityLog::record('login', $description, null, null, 'gagal', $user);
+    }
+
+    /**
+     * Periksa apakah alamat IP sedang berada pada daftar blokir sementara Superadmin.
+     *
+     * @return array{ip: string, expires_at: string, reason?: string}|null
+     */
+    private function findActiveBlockedIp(string $ip): ?array
+    {
+        if ($ip === '') {
+            return null;
+        }
+
+        $raw = \App\Models\SystemSetting::get('blocked_login_ips');
+        if (empty($raw)) {
+            return null;
+        }
+
+        $entries = json_decode((string) $raw, true);
+        if (! is_array($entries)) {
+            return null;
+        }
+
+        $now = now();
+        foreach ($entries as $entry) {
+            if (! is_array($entry) || ($entry['ip'] ?? '') !== $ip) {
+                continue;
+            }
+
+            try {
+                if (! empty($entry['expires_at']) && \Carbon\Carbon::parse($entry['expires_at'])->isFuture()) {
+                    return $entry;
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        return null;
     }
 }
