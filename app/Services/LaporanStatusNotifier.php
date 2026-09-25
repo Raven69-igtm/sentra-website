@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Laporan;
 use App\Models\Notifikasi;
+use App\Models\RujukanLaporan;
 use App\Models\UserMobile;
 use Carbon\Carbon;
 use Firebase\JWT\JWT;
@@ -51,6 +52,45 @@ class LaporanStatusNotifier
             Log::warning('Gagal menyimpan notifikasi status laporan: ' . $e->getMessage(), [
                 'id_laporan' => $idLaporan,
                 'status' => $statusBaru,
+            ]);
+            return;
+        }
+
+        self::sendFcmBestEffort((int) $laporan->id_akun, $title, $message, $idLaporan);
+    }
+
+    /**
+     * Mengirim notifikasi spesifik rujukan PPA ke pelapor mobile dengan
+     * menyebut instansi tujuan, jenis layanan, dan pesan aman untuk pelapor
+     * (catatan internal petugas tidak pernah dikirim ke pelapor).
+     */
+    public static function notifyRujukan(Laporan $laporan, RujukanLaporan $rujukan): void
+    {
+        if (! $laporan->id_akun || $laporan->isAnonim()) {
+            return;
+        }
+
+        $idLaporan = (string) $laporan->id_laporan;
+        $title = 'Laporan Dirujuk';
+        $message = "Laporan Anda dengan ID {$idLaporan} telah dirujuk ke {$rujukan->instansi_tujuan} ({$rujukan->jenis_layanan}).";
+
+        $pesanPelapor = trim((string) ($rujukan->pesan_pelapor ?? ''));
+        if ($pesanPelapor !== '') {
+            $message .= ' ' . $pesanPelapor;
+        }
+
+        try {
+            Notifikasi::create([
+                'id_akun' => $laporan->id_akun,
+                'judul' => $idLaporan . ' - ' . $title,
+                'pesan' => $message,
+                'tipe' => 'user',
+                'status' => 'terkirim',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal menyimpan notifikasi rujukan laporan: ' . $e->getMessage(), [
+                'id_laporan' => $idLaporan,
+                'rujukan_id' => $rujukan->id,
             ]);
             return;
         }
