@@ -18,16 +18,22 @@ class ChatController extends Controller
      */
     private function denyAdminDinsos(Request $request)
     {
-        if (! Auth::user()?->isAdminDinsos()) {
-            return null;
+        $user = Auth::user();
+
+        if ($user?->isAdminDinsos()) {
+            if ($request->expectsJson() || $request->ajax()) {
+                abort(403, 'Fitur chat konsultasi tidak tersedia untuk Admin Dinsos.');
+            }
+
+            return redirect()->route('dinsos.dashboard')
+                ->with('error', 'Fitur chat konsultasi tidak tersedia untuk Admin Dinsos.');
         }
 
-        if ($request->expectsJson() || $request->ajax()) {
-            abort(403, 'Fitur chat konsultasi tidak tersedia untuk Admin Dinsos.');
+        if (! $user || ! $user->hasPermission('chat.manage')) {
+            abort(403, 'Anda tidak memiliki hak akses untuk modul Chat Konsultasi.');
         }
 
-        return redirect()->route('dinsos.dashboard')
-            ->with('error', 'Fitur chat konsultasi tidak tersedia untuk Admin Dinsos.');
+        return null;
     }
 
     /**
@@ -175,7 +181,32 @@ class ChatController extends Controller
         $chatPrefetch = $this->getChatPrefetch($adminId, $users->pluck('id_akun'));
         $wsToken = $this->wsTokenFor($request);
 
-        return view('backend.layout.page_admin.chat', compact('users', 'adminId', 'chatPrefetch', 'wsToken'));
+        $activeUser = null;
+        $chats = collect();
+
+        if ($users->isNotEmpty()) {
+            $firstUserId = $users->first()->id_akun;
+            $activeUser = UserMobile::where('id_akun', $firstUserId)->first();
+
+            if ($activeUser) {
+                $chats = ChatMobile::with('repliedTo')
+                    ->where(function ($q) use ($adminId, $firstUserId) {
+                        $q->where('sender_id', $adminId)->where('receiver_id', $firstUserId);
+                    })->orWhere(function ($q) use ($adminId, $firstUserId) {
+                        $q->where('sender_id', $firstUserId)->where('receiver_id', $adminId);
+                    })->orderBy('sent_at', 'asc')->get();
+            }
+        }
+
+        return view('backend.layout.page_admin.chat', [
+            'users' => $users,
+            'activeUser' => $activeUser,
+            'chats' => $chats,
+            'openOnMobile' => false,
+            'adminId' => $adminId,
+            'chatPrefetch' => $chatPrefetch,
+            'wsToken' => $wsToken,
+        ]);
     }
 
     public function show(Request $request, $userId)
@@ -214,6 +245,7 @@ class ChatController extends Controller
             'users' => $conversations,
             'activeUser' => $user,
             'chats' => $chats,
+            'openOnMobile' => (bool) $user,
             'adminId' => $adminId,
             'chatPrefetch' => $this->getChatPrefetch($adminId, $conversations->pluck('id_akun')),
             'wsToken' => $this->wsTokenFor($request),
