@@ -7,6 +7,8 @@ use App\Http\Controllers\LaporanControllerMobile;
 use App\Http\Controllers\ChatControllerMobile;
 use App\Http\Controllers\NotificationControllerMobile;
 use App\Http\Controllers\InformasiController;
+use App\Http\Controllers\MobileGoogleAuthController;
+use App\Http\Controllers\MobileOtpPasswordController;
 use App\Http\Controllers\PjsrkControllerMobile;
 
 
@@ -18,6 +20,9 @@ Route::middleware(['auth:sanctum', 'mobile.account'])->group(function () {
     });
 
     Route::post('auth/biometric', [AkunControllerMobile::class, 'loginBiometric']);
+    Route::post('auth/logout', [AkunControllerMobile::class, 'logout']);
+    Route::post('auth/logout-all', [AkunControllerMobile::class, 'logoutAll']);
+    Route::post('auth/google/link', [MobileGoogleAuthController::class, 'linkGoogleAccount']);
     Route::put('auth/edit/{id}', [AkunControllerMobile::class, 'update']);
     Route::delete('auth/delete/{id}', [AkunControllerMobile::class, 'delete']);
     Route::post('auth/updatenomor', [AkunControllerMobile::class, 'updatenomor']);
@@ -59,7 +64,13 @@ Route::middleware('auth:sanctum')->post('/report-update', [NotificationControlle
 // Endpoint autentikasi publik (dilindungi rate limiting).
 Route::middleware('throttle:15,1')->group(function () {
     Route::post('auth/register', [AkunControllerMobile::class, 'register']);
+    Route::post('auth/register/verify-email', [AkunControllerMobile::class, 'verifyRegisterEmailOtp']);
+    Route::post('auth/register/resend-otp', [AkunControllerMobile::class, 'resendRegisterEmailOtp']);
     Route::post('auth/login', [AkunControllerMobile::class, 'login']);
+    Route::post('auth/google', [MobileGoogleAuthController::class, 'loginWithGoogle']);
+    Route::post('auth/forgot-password/email', [MobileOtpPasswordController::class, 'sendOtp']);
+    Route::post('auth/forgot-password/verify-otp', [MobileOtpPasswordController::class, 'verifyOtp']);
+    Route::post('auth/forgot-password/reset', [MobileOtpPasswordController::class, 'resetPassword']);
     Route::post('auth/email', [AkunControllerMobile::class, 'loginWithEmail']);
     Route::post('auth/get-emergency-question', [AkunControllerMobile::class, 'getEmergencyQuestion']);
     Route::post('auth/emergency-check', [AkunControllerMobile::class, 'emergencyCheck']);
