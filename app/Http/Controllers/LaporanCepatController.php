@@ -111,6 +111,7 @@ class LaporanCepatController extends Controller
             'detail_penerima_manfaat.informasi_anak',
             'detail_terlapor',
             'detail_kasus',
+            'rujukan',
         ])->forUser(Auth::user())
             ->laporanCepat()
             ->where('id_laporan', $id)
