@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers\Superadmin;
 
+use App\Console\Commands\BackupDatabase;
 use App\Http\Controllers\Controller;
 use App\Models\Akun;
 use App\Models\Role;
 use App\Models\Permission;
 use App\Models\SystemSetting;
 use App\Models\ActivityLog;
+use App\Services\SystemUptimeService;
 use App\Support\SettingSchema;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Dashboard Superadmin.
@@ -23,6 +26,10 @@ use Illuminate\Support\Facades\DB;
  */
 class SuperadminDashboardController extends Controller
 {
+    public function __construct(
+        private readonly SystemUptimeService $uptimeService
+    ) {
+    }
     public function index(Request $request)
     {
         // ============================================================
@@ -79,7 +86,7 @@ class SuperadminDashboardController extends Controller
         $roleDistributionLabels = $roleDistribution->pluck('label')->all();
         $roleDistributionValues = $roleDistribution->pluck('value')->all();
 
-        // Satu-satunya sumber warna untuk legend dot, donut depan, dan depth.
+        // Satu-satunya sumber warna untuk legend swatch, donut depan, dan depth.
         $roleChartColors = [
             '#14532D', '#15803D', '#16A34A', '#22C55E',
             '#4ADE80', '#86EFAC', '#A7F3D0', '#BBF7D0',
@@ -126,7 +133,9 @@ class SuperadminDashboardController extends Controller
         // ============================================================
         // 6. METADATA AKTIVITAS SISTEM (tanpa isi laporan/data kasus)
         // ============================================================
+        $dailySystemUsage = $this->getDailySystemUsage(7);
         $recentActivities = $this->getRecentActivityMetadata();
+        $backupFiles = $this->listBackupFiles();
 
         return view('backend.superadmin.dashboard', compact(
             'totalAkun',
@@ -148,12 +157,99 @@ class SuperadminDashboardController extends Controller
             'roleChartColors',
             'roleDepthColors',
             'healthOverview',
+            'dailySystemUsage',
             'securityActivityOverview',
             'systemHealth',
             'securitySummary',
             'configStatus',
-            'recentActivities'
+            'recentActivities',
+            'backupFiles'
         ));
+    }
+
+    /**
+     * Jalankan backup database secara manual dari Dashboard Superadmin.
+     */
+    public function runBackup(Request $request)
+    {
+        $exitCode = Artisan::call('sentra:backup-db');
+        $createdFile = BackupDatabase::$lastCreatedFile;
+
+        if ($exitCode === 0 && $createdFile !== null) {
+            ActivityLog::record(
+                'data',
+                "Backup database berhasil dibuat ({$createdFile})",
+                'sistem',
+                $createdFile,
+                'berhasil'
+            );
+
+            return redirect()
+                ->route('superadmin.dashboard')
+                ->with('success', "Backup database berhasil dibuat ({$createdFile}).");
+        }
+
+        ActivityLog::record(
+            'data',
+            'Backup database gagal dijalankan',
+            'sistem',
+            null,
+            'gagal'
+        );
+
+        return redirect()
+            ->route('superadmin.dashboard')
+            ->with('error', 'Backup database gagal dijalankan. Periksa konfigurasi koneksi database.');
+    }
+
+    /**
+     * Unduh berkas backup SQL secara aman (khusus Superadmin, anti path-traversal).
+     */
+    public function downloadBackup(string $filename): BinaryFileResponse
+    {
+        if (! preg_match('/^[A-Za-z0-9._-]+\.(sql|sql\.gz)$/', $filename) || str_contains($filename, '..')) {
+            abort(404);
+        }
+
+        $safeName = basename($filename);
+        $resolvedPath = null;
+
+        foreach ($this->backupDirectories() as $directory) {
+            if (! is_dir($directory)) {
+                continue;
+            }
+
+            $realDir = realpath($directory);
+            $candidate = realpath($directory . DIRECTORY_SEPARATOR . $safeName);
+
+            if (
+                $realDir !== false
+                && $candidate !== false
+                && is_file($candidate)
+                && str_starts_with($candidate, $realDir . DIRECTORY_SEPARATOR)
+            ) {
+                $resolvedPath = $candidate;
+                break;
+            }
+        }
+
+        if ($resolvedPath === null) {
+            abort(404);
+        }
+
+        ActivityLog::record(
+            'data',
+            "Mengunduh berkas backup database ({$safeName})",
+            'sistem',
+            $safeName,
+            'berhasil'
+        );
+
+        $contentType = str_ends_with($safeName, '.gz') ? 'application/gzip' : 'application/sql';
+
+        return response()->download($resolvedPath, $safeName, [
+            'Content-Type' => $contentType,
+        ]);
     }
 
     /**
@@ -201,13 +297,8 @@ class SuperadminDashboardController extends Controller
 
         $lastBackupAt = $this->getLastBackupAt();
 
-        // Uptime aplikasi dihitung sejak pemantauan dashboard pertama kali
-        // dijalankan. Tidak bergantung pada perintah `uptime` sistem operasi.
-        $monitoredSince = (int) Cache::rememberForever(
-            'sentra.dashboard.monitored_since',
-            fn () => Carbon::now()->timestamp
-        );
-        $uptimeSeconds = max(0, Carbon::now()->timestamp - $monitoredSince);
+        // Sinkronisasi dan baca uptime nyata dari server database MySQL/MariaDB.
+        $uptimeSeconds = $this->uptimeService->sync();
 
         return [
             'db_status' => $dbStatus,
@@ -225,48 +316,116 @@ class SuperadminDashboardController extends Controller
                 ? $lastBackupAt->translatedFormat('d M Y, H:i')
                 : 'Belum tersedia',
             'last_backup_class' => $lastBackupAt ? 'text-dark' : 'text-muted',
-            'uptime' => $this->formatUptime($uptimeSeconds),
+            'uptime' => $this->uptimeService->formatContinuousUptime($uptimeSeconds),
         ];
     }
 
     /**
-     * Ambil waktu backup terakhir dari setting atau direktori backup.
+     * Direktori backup yang dipantau (urutan prioritas untuk unduhan).
+     *
+     * @return array<int, string>
+     */
+    private function backupDirectories(): array
+    {
+        return [
+            storage_path('backups'),
+            database_path('backups'),
+            base_path('backup'),
+        ];
+    }
+
+    /**
+     * Daftar berkas backup SQL yang tersedia untuk diunduh Superadmin.
+     *
+     * @return array<int, array{filename: string, size: string, date: string, timestamp: int}>
+     */
+    private function listBackupFiles(): array
+    {
+        $items = [];
+        $seenNames = [];
+
+        foreach ($this->backupDirectories() as $directory) {
+            if (! is_dir($directory)) {
+                continue;
+            }
+
+            try {
+                foreach (new \FilesystemIterator($directory) as $file) {
+                    if (! $file->isFile()) {
+                        continue;
+                    }
+
+                    $name = $file->getFilename();
+                    if (! preg_match('/^[A-Za-z0-9._-]+\.(sql|sql\.gz)$/', $name)) {
+                        continue;
+                    }
+
+                    if (isset($seenNames[$name])) {
+                        continue;
+                    }
+
+                    $seenNames[$name] = true;
+                    $mtime = $file->getMTime();
+
+                    $items[] = [
+                        'filename' => $name,
+                        'size' => $this->formatBytes((int) $file->getSize()),
+                        'date' => Carbon::createFromTimestamp($mtime)->translatedFormat('d M Y, H:i'),
+                        'timestamp' => $mtime,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        usort($items, fn (array $a, array $b) => $b['timestamp'] <=> $a['timestamp']);
+
+        return array_slice($items, 0, 15);
+    }
+
+    /**
+     * Ambil waktu backup terbaru dari setting maupun direktori backup.
      */
     private function getLastBackupAt(): ?Carbon
     {
+        $latest = null;
         $configured = SystemSetting::get('last_backup_at');
 
-        if (!empty($configured)) {
+        if (! empty($configured)) {
             try {
-                return Carbon::parse($configured);
+                $latest = Carbon::parse($configured);
             } catch (\Throwable $e) {
                 // Abaikan nilai setting yang tidak valid.
             }
         }
 
-        foreach ([storage_path('backups'), database_path('backups')] as $directory) {
-            if (!is_dir($directory)) {
+        foreach ($this->backupDirectories() as $directory) {
+            if (! is_dir($directory)) {
                 continue;
             }
 
-            $latest = 0;
-
             try {
                 foreach (new \FilesystemIterator($directory) as $file) {
-                    if ($file->isFile()) {
-                        $latest = max($latest, $file->getMTime());
+                    if (! $file->isFile()) {
+                        continue;
+                    }
+
+                    if (! preg_match('/^[A-Za-z0-9._-]+\.(sql|sql\.gz)$/', $file->getFilename())) {
+                        continue;
+                    }
+
+                    $fileTime = Carbon::createFromTimestamp($file->getMTime());
+                    if ($latest === null || $fileTime->greaterThan($latest)) {
+                        $latest = $fileTime;
                     }
                 }
             } catch (\Throwable $e) {
                 continue;
             }
-
-            if ($latest > 0) {
-                return Carbon::createFromTimestamp($latest);
-            }
         }
 
-        return null;
+        return $latest;
     }
 
     /**
@@ -284,23 +443,44 @@ class SuperadminDashboardController extends Controller
             ->count();
         $deactivatedAccountsTotal = Akun::where('is_active', false)->count();
 
-        // Sesi aktif: sesi web Laravel yang masih dalam ambang aktivitas.
+        // Sesi aktif: hanya sesi akun yang benar-benar terautentikasi (user_id tidak null).
         try {
             $activeSessions = DB::table('sessions')
+                ->whereNotNull('user_id')
                 ->where('last_activity', '>=', Carbon::now()->subMinutes(15)->getTimestamp())
                 ->count();
         } catch (\Throwable $e) {
             $activeSessions = 0;
         }
 
-        // Token API yang akan kedaluwarsa dalam 7 hari ke depan.
+        // Token API yang akan kedaluwarsa dalam 7 hari ke depan:
+        // mendukung baik kolom eksplisit `expires_at` maupun `config('sanctum.expiration')`.
         $tokensAvailable = true;
 
         try {
+            $now = Carbon::now();
+            $sevenDaysLater = $now->copy()->addDays(7);
+            $sanctumExpirationMinutes = (int) config('sanctum.expiration', 0);
+
             $expiringTokens = DB::table('personal_access_tokens')
-                ->whereNotNull('expires_at')
-                ->where('expires_at', '>=', Carbon::now())
-                ->where('expires_at', '<=', Carbon::now()->addDays(7))
+                ->where(function ($query) use ($now, $sevenDaysLater, $sanctumExpirationMinutes) {
+                    $query->where(function ($explicit) use ($now, $sevenDaysLater) {
+                        $explicit->whereNotNull('expires_at')
+                            ->where('expires_at', '>=', $now)
+                            ->where('expires_at', '<=', $sevenDaysLater);
+                    });
+
+                    if ($sanctumExpirationMinutes > 0) {
+                        $minCreated = $now->copy()->subMinutes($sanctumExpirationMinutes);
+                        $maxCreated = $sevenDaysLater->copy()->subMinutes($sanctumExpirationMinutes);
+
+                        $query->orWhere(function ($implicit) use ($minCreated, $maxCreated) {
+                            $implicit->whereNull('expires_at')
+                                ->where('created_at', '>=', $minCreated)
+                                ->where('created_at', '<=', $maxCreated);
+                        });
+                    }
+                })
                 ->count();
         } catch (\Throwable $e) {
             $expiringTokens = 0;
@@ -336,8 +516,8 @@ class SuperadminDashboardController extends Controller
         $completed = 0;
         $total = 0;
 
-        // Setting yang benar-benar berdampak pada identitas & operasional.
-        $requiredSettings = [
+        // Setting identitas & kontak: tidak boleh kosong.
+        $identitySettings = [
             'app_name' => 'Nama Aplikasi',
             'instansi_name' => 'Nama Instansi',
             'app_description' => 'Deskripsi Aplikasi',
@@ -345,20 +525,38 @@ class SuperadminDashboardController extends Controller
             'emergency_call' => 'Panggilan Darurat',
             'office_email' => 'Email Layanan',
             'office_address' => 'Alamat Kantor',
+        ];
+
+        foreach ($identitySettings as $key => $label) {
+            $total++;
+            $value = trim((string) SystemSetting::get($key));
+
+            if ($value === '') {
+                $warnings[] = [
+                    'icon' => 'fa-exclamation-triangle',
+                    'message' => "Konfigurasi \"{$label}\" masih kosong.",
+                ];
+            } else {
+                $completed++;
+            }
+        }
+
+        // Setting parameter operasional numerik: sah selama terisi angka positif (> 0).
+        $operationalSettings = [
             'report_sla_days' => 'Target Waktu Layanan',
             'session_lifetime_minutes' => 'Masa Aktif Sesi',
             'max_login_attempts' => 'Batas Percobaan Login',
             'otp_expiry_minutes' => 'Masa Berlaku OTP',
         ];
 
-        foreach ($requiredSettings as $key => $label) {
+        foreach ($operationalSettings as $key => $label) {
             $total++;
             $value = SystemSetting::get($key);
 
-            if (empty($value) || $value === SettingSchema::default($key)) {
+            if (! is_numeric($value) || (float) $value <= 0) {
                 $warnings[] = [
                     'icon' => 'fa-exclamation-triangle',
-                    'message' => "Konfigurasi \"{$label}\" masih kosong atau menggunakan nilai bawaan.",
+                    'message' => "Parameter \"{$label}\" belum diisi dengan angka valid.",
                 ];
             } else {
                 $completed++;
@@ -511,6 +709,15 @@ class SuperadminDashboardController extends Controller
     }
 
     /**
+     * Statistik durasi aktif (uptime) sistem per hari (jam & menit)
+     * selama N hari terakhir untuk grafik di kartu System Uptime.
+     */
+    private function getDailySystemUsage(int $days = 7): array
+    {
+        return $this->uptimeService->getDailySeries($days);
+    }
+
+    /**
      * Riwayat aktivitas pengguna & sistem — metadata saja.
      *
      * Aktivitas bertema laporan/dokumen sengaja tidak diambil sama sekali,
@@ -615,22 +822,5 @@ class SuperadminDashboardController extends Controller
         }
 
         return round($bytes, $precision) . ' ' . $units[$i];
-    }
-
-    private function formatUptime(int $seconds): string
-    {
-        $days = intdiv($seconds, 86400);
-        $hours = intdiv($seconds % 86400, 3600);
-        $minutes = intdiv($seconds % 3600, 60);
-
-        if ($days > 0) {
-            return "{$days} hari {$hours} jam";
-        }
-
-        if ($hours > 0) {
-            return "{$hours} jam {$minutes} menit";
-        }
-
-        return "{$minutes} menit";
     }
 }
