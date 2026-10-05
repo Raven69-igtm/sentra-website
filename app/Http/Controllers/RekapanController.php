@@ -34,7 +34,7 @@ class RekapanController extends Controller
         $sheet = $spreadsheet->getActiveSheet();
 
         $headers = [
-            'ID Laporan', 'Kategori', 'Tanggal Laporan', 'Status',
+            'ID Laporan', 'Kategori', 'Tanggal Laporan', 'Status', 'Riwayat Rujukan',
             'Nama Pelapor', 'NIK Pelapor', 'No HP Pelapor', 'Alamat Pelapor', 'Hubungan dengan Korban',
             'Nama Penerima', 'NIK Penerima', 'Alamat Penerima', 'Umur Penerima', 'Jenis Kelamin Penerima', 'Pendidikan Penerima', 'Hubungan dengan Terlapor',
             'Nama Terlapor', 'NIK Terlapor', 'Alamat Terlapor', 'Umur Terlapor', 'Jenis Kelamin Terlapor', 'Hubungan dengan Korban',
@@ -47,12 +47,29 @@ class RekapanController extends Controller
 
         foreach ($dataLaporan as $p) {
             $anakList = $p->detail_penerima_manfaat->informasi_anak ?? collect();
+            $rujukanText = ($p->rujukan ?? collect())
+                ->map(function ($r) {
+                    $parts = [$r->jenis_layanan];
+                    if (! empty($r->nomor_surat)) {
+                        $parts[] = 'No. ' . $r->nomor_surat;
+                    }
+                    if ($r->dirujuk_at) {
+                        $parts[] = $r->dirujuk_at->format('d-m-Y H:i');
+                    }
+                    if (! empty($r->bukti_path)) {
+                        $parts[] = 'Bukti Terlampir';
+                    }
+
+                    return $r->instansi_tujuan . ' (' . implode(' · ', $parts) . ')';
+                })
+                ->implode("\n") ?: '-';
 
             $sheet->fromArray([
                 $p->id_laporan,
                 $p->kategori,
                 optional($p->created_at)->format('Y-m-d H:i'),
                 $p->status,
+                $rujukanText,
 
                 $p->detail_pelapor->nama ?? '-',
                 "'" . ($p->detail_pelapor->nik ?? '-'),
@@ -120,6 +137,7 @@ class RekapanController extends Controller
             'detail_terlapor',
             'detail_kasus',
             'detail_penerima_manfaat.informasi_anak',
+            'rujukan',
         ])->forUser($user);
 
         if ($user->isAdminDinsos()) {
