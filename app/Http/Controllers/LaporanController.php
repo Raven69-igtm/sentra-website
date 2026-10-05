@@ -6,9 +6,13 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use App\Models\ActivityLog;
 use App\Models\Laporan;
+use App\Models\RujukanLaporan;
+use App\Models\SystemSetting;
 use App\Services\LaporanStatusNotifier;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use App\Support\SearchHelper;
+use App\Support\SettingSchema;
 use App\Support\LaporanSearchParser;
 
 class LaporanController extends Controller
@@ -46,9 +50,19 @@ class LaporanController extends Controller
             return redirect()->route('dinsos.laporan.index', ['status' => 'selesai']);
         }
 
-        $query = Laporan::with(['detail_pelapor', 'detail_penerima_manfaat', 'detail_terlapor'])
-            ->forUser(Auth::user())
-            ->where('status', 'selesai');
+        $statusFilter = strtolower(trim((string) $request->input('status', 'selesai')));
+        if (! in_array($statusFilter, ['selesai', 'ditolak', 'semua'], true)) {
+            $statusFilter = 'selesai';
+        }
+
+        $query = Laporan::with(['detail_pelapor', 'detail_penerima_manfaat', 'detail_terlapor', 'rujukan'])
+            ->forUser(Auth::user());
+
+        if ($statusFilter === 'semua') {
+            $query->whereIn('status', ['selesai', 'ditolak']);
+        } else {
+            $query->where('status', $statusFilter);
+        }
 
         $search = trim((string) $request->input('search', ''));
 
@@ -77,7 +91,7 @@ class LaporanController extends Controller
 
         $laporan = $query->latest('created_at')->get();
 
-        return view('backend.layout.page_admin.laporan.selesai_laporan', compact('laporan'));
+        return view('backend.layout.page_admin.laporan.selesai_laporan', compact('laporan', 'statusFilter'));
     }
 
 // Method untuk menampilkan preview laporan dalam modal
@@ -89,7 +103,8 @@ public function laporan_preview($id)
         'detail_penerima_manfaat',
         'detail_penerima_manfaat.informasi_anak',
         'detail_terlapor',
-        'detail_kasus'
+        'detail_kasus',
+        'rujukan',
     ])->forUser(Auth::user())->where('id_laporan', $id)->firstOrFail();
 
     // Return hanya content untuk modal (tanpa layout)
@@ -109,7 +124,8 @@ public function laporan_show($id)
         'detail_penerima_manfaat',
         'detail_penerima_manfaat.informasi_anak',
         'detail_terlapor',
-        'detail_kasus'
+        'detail_kasus',
+        'rujukan',
     ])->forUser(Auth::user())->where('id_laporan', $id)->firstOrFail();
 
     return view('backend.layout.page_admin.laporan.preview_laporan', compact('laporan'));
@@ -121,7 +137,7 @@ public function laporan_show($id)
             return redirect()->route('dinsos.laporan.index');
         }
 
-        $query = Laporan::with(['akun', 'detail_pelapor', 'detail_penerima_manfaat', 'detail_terlapor'])
+        $query = Laporan::with(['akun', 'detail_pelapor', 'detail_penerima_manfaat', 'detail_terlapor', 'rujukan'])
             ->forUser(Auth::user())
             ->whereIn('status', ['dikirim', 'diterima', 'diproses', 'dirujuk']);
 
@@ -255,56 +271,354 @@ public function selesai($id)
         }
     }
 
+    /**
+     * Menolak laporan PPA yang tidak valid / spam / duplikat / di luar kewenangan
+     * dengan alasan penolakan yang wajib dicatat (pengganti hapus permanen agar
+     * jejak audit & nomor tiket pelapor tetap terjaga).
+     */
+    public function tolak(Request $request, $id)
+    {
+        if (Auth::user()->isAdminDinsos()) {
+            abort(403, 'Admin Dinsos tidak memiliki kewenangan menolak laporan PPA.');
+        }
 
-public function rujuk($id)
+        $validated = $request->validate([
+            'alasan_penolakan' => ['required', 'string', 'max:1000'],
+        ], [
+            'alasan_penolakan.required' => 'Alasan penolakan wajib diisi.',
+            'alasan_penolakan.max' => 'Alasan penolakan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $laporan = Laporan::with('akun')
+                ->forUser(Auth::user())
+                ->where('id_laporan', $id)
+                ->firstOrFail();
+
+            if (! in_array($laporan->status, ['dikirim', 'diterima', 'diproses'], true)) {
+                $message = 'Laporan dengan status saat ini tidak dapat ditolak.';
+                if ($request->ajax() || $request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message,
+                    ], 422);
+                }
+
+                return back()->with('error', $message);
+            }
+
+            $statusLama = $laporan->status;
+            $laporan->status = 'ditolak';
+            $laporan->alasan_penolakan = trim((string) $validated['alasan_penolakan']);
+            $laporan->save();
+
+            // Alasan penolakan tidak ditulis ke audit log (potensi memuat detail sensitif)
+            ActivityLog::record(
+                'laporan_status',
+                "Menolak laporan #{$laporan->id_laporan} ({$statusLama} → ditolak).",
+                'laporan',
+                $laporan->id_laporan
+            );
+            LaporanStatusNotifier::notifyStatusChanged($laporan, $statusLama, 'ditolak');
+
+            if ($request->ajax() || $request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Laporan berhasil ditolak dengan alasan yang tercatat.',
+                    'status' => 'ditolak',
+                ]);
+            }
+
+            return back()->with('success', 'Laporan berhasil ditolak dengan alasan yang tercatat.');
+        } catch (\Exception $e) {
+            if ($request->ajax() || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menolak laporan: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            return back()->with('error', 'Gagal menolak laporan.');
+        }
+    }
+
+
+public function rujuk(Request $request, $id)
     {
         if (Auth::user()->isAdminDinsos()) {
             abort(403, 'Admin Dinsos tidak memiliki kewenangan merujuk laporan.');
         }
 
+        $validated = $request->validate([
+            'instansi_tujuan' => ['required', 'string', Rule::in(RujukanLaporan::INSTANSI_TUJUAN_OPTIONS)],
+            'instansi_lainnya' => ['nullable', 'string', 'max:150', 'required_if:instansi_tujuan,Instansi Lainnya'],
+            'jenis_layanan' => ['required', 'string', Rule::in(RujukanLaporan::JENIS_LAYANAN_OPTIONS)],
+            'nomor_surat' => ['nullable', 'string', 'max:100'],
+            'ringkasan_rujukan' => ['nullable', 'string', 'max:3000'],
+            'catatan_petugas' => ['nullable', 'string', 'max:2000'],
+            'pesan_pelapor' => ['nullable', 'string', 'max:1000'],
+            'file_bukti' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'instansi_tujuan.required' => 'Instansi tujuan rujukan wajib dipilih.',
+            'instansi_tujuan.in' => 'Instansi tujuan rujukan tidak valid.',
+            'instansi_lainnya.required_if' => 'Nama instansi tujuan wajib diisi bila memilih Instansi Lainnya.',
+            'jenis_layanan.required' => 'Jenis layanan rujukan wajib dipilih.',
+            'jenis_layanan.in' => 'Jenis layanan rujukan tidak valid.',
+            'file_bukti.mimes' => 'Lampiran bukti rujukan harus berformat PDF, JPG, atau PNG.',
+            'file_bukti.max' => 'Ukuran lampiran bukti rujukan maksimal 5 MB.',
+        ]);
+
         try {
-            $laporan = Laporan::with('akun')->forUser(Auth::user())->where('id_laporan', $id)->firstOrFail();
-            
-            // Pastikan laporan sudah diproses dulu
-            if ($laporan->status !== 'diproses') {
-                if (request()->ajax()) {
+            $laporan = Laporan::with(['akun', 'detail_kasus'])
+                ->forUser(Auth::user())
+                ->where('id_laporan', $id)
+                ->firstOrFail();
+
+            // Laporan harus sudah diproses (atau sudah dirujuk untuk menambah rujukan paralel)
+            if (! in_array($laporan->status, ['diproses', 'dirujuk'], true)) {
+                if ($request->ajax() || $request->expectsJson()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Laporan harus diproses terlebih dahulu sebelum dirujuk.'
+                        'message' => 'Laporan harus diproses terlebih dahulu sebelum dirujuk.',
                     ], 422);
                 }
-                
+
                 return redirect()->route('laporan_proses')->with('error', 'Laporan harus diproses terlebih dahulu.');
             }
-            
-            // Update status menjadi dirujuk
+
+            $instansiFinal = $validated['instansi_tujuan'] === 'Instansi Lainnya'
+                ? trim((string) $validated['instansi_lainnya'])
+                : $validated['instansi_tujuan'];
+
+            $now = now();
+            $nomorSurat = ! empty($validated['nomor_surat'])
+                ? trim((string) $validated['nomor_surat'])
+                : RujukanLaporan::generateNomorSuratDraft($now);
+
+            $ringkasanRujukan = ! empty($validated['ringkasan_rujukan'])
+                ? trim((string) $validated['ringkasan_rujukan'])
+                : (trim((string) optional($laporan->detail_kasus)->kronologi) ?: null);
+
+            $buktiPath = null;
+            $buktiNamaAsli = null;
+            $buktiUploadedAt = null;
+            if ($request->hasFile('file_bukti') && $request->file('file_bukti')->isValid()) {
+                $uploaded = $request->file('file_bukti');
+                $buktiPath = Storage::disk('local')->putFile('rujukan_bukti', $uploaded);
+                $buktiNamaAsli = $uploaded->getClientOriginalName();
+                $buktiUploadedAt = $now;
+            }
+
+            $namaPenandatangan = trim((string) SystemSetting::get('ppa_signer_name', SettingSchema::default('ppa_signer_name', ''))) ?: null;
+            $jabatanPenandatangan = trim((string) SystemSetting::get('ppa_signer_title', SettingSchema::default('ppa_signer_title', 'Kepala UPTD Perlindungan Perempuan dan Anak'))) ?: null;
+            $nipPenandatangan = trim((string) SystemSetting::get('ppa_signer_nip', SettingSchema::default('ppa_signer_nip', ''))) ?: null;
+
+            $rujukan = $laporan->rujukan()->create([
+                'dirujuk_oleh' => Auth::user()->id_akun ?? null,
+                'nama_petugas' => Auth::user()->nama ?? 'Admin PPA',
+                'instansi_tujuan' => $instansiFinal,
+                'jenis_layanan' => $validated['jenis_layanan'],
+                'nomor_surat' => $nomorSurat,
+                'ringkasan_rujukan' => $ringkasanRujukan,
+                'catatan_petugas' => ! empty($validated['catatan_petugas']) ? trim((string) $validated['catatan_petugas']) : null,
+                'pesan_pelapor' => ! empty($validated['pesan_pelapor']) ? trim((string) $validated['pesan_pelapor']) : null,
+                'nama_penandatangan' => $namaPenandatangan,
+                'jabatan_penandatangan' => $jabatanPenandatangan,
+                'nip_penandatangan' => $nipPenandatangan,
+                'bukti_path' => $buktiPath,
+                'bukti_nama_asli' => $buktiNamaAsli,
+                'bukti_uploaded_at' => $buktiUploadedAt,
+                'dirujuk_at' => $now,
+            ]);
+
             $statusLama = $laporan->status;
-            $laporan->status = 'dirujuk';
-            $laporan->save();
+            if ($laporan->status !== 'dirujuk') {
+                $laporan->status = 'dirujuk';
+                $laporan->save();
+            }
 
-            ActivityLog::record('laporan_status', "Merujuk laporan #{$laporan->id_laporan} ({$statusLama} → dirujuk).", 'laporan', $laporan->id_laporan);
-            LaporanStatusNotifier::notifyStatusChanged($laporan, $statusLama, 'dirujuk');
+            ActivityLog::record(
+                'laporan_status',
+                "Merujuk laporan #{$laporan->id_laporan} ke {$instansiFinal} ({$validated['jenis_layanan']}, No. {$nomorSurat}) [{$statusLama} → dirujuk].",
+                'laporan',
+                $laporan->id_laporan
+            );
+            LaporanStatusNotifier::notifyRujukan($laporan, $rujukan);
 
-            // Cek apakah request AJAX
-            if (request()->ajax()) {
+            $suratUrl = route('laporan.rujukan.surat', [$laporan->id_laporan, $rujukan->id]);
+
+            if ($request->ajax() || $request->expectsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Laporan berhasil dirujuk.'
+                    'message' => "Laporan berhasil dirujuk ke {$instansiFinal} (No. Surat: {$nomorSurat}).",
+                    'status' => 'dirujuk',
+                    'rujukan_id' => $rujukan->id,
+                    'nomor_surat' => $nomorSurat,
+                    'surat_url' => $suratUrl,
+                    'has_bukti' => $rujukan->hasBukti(),
+                    'rujukan_count' => $laporan->rujukan()->count(),
                 ]);
             }
-            
-            return redirect()->route('laporan_proses')->with('success', 'Laporan dirujuk!');
-            
+
+            return back()
+                ->with('success', "Laporan berhasil dirujuk ke {$instansiFinal} (No. Surat: {$nomorSurat})!")
+                ->with('rujukan_surat_url', $suratUrl);
         } catch (\Exception $e) {
-            if (request()->ajax()) {
+            if ($request->ajax() || $request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal merujuk laporan: ' . $e->getMessage()
+                    'message' => 'Gagal merujuk laporan: ' . $e->getMessage(),
                 ], 500);
             }
-            
+
             return redirect()->route('laporan_proses')->with('error', 'Gagal merujuk laporan.');
         }
+    }
+
+    /**
+     * Halaman pratinjau & cetak (A4 / Simpan PDF) Surat Pengantar Rujukan Resmi
+     * UPTD PPA ke instansi mitra eksternal.
+     */
+    public function suratRujukan($id, $rujukanId)
+    {
+        if (Auth::user()->isAdminDinsos()) {
+            abort(403, 'Admin Dinsos tidak memiliki akses ke surat rujukan PPA.');
+        }
+
+        $laporan = Laporan::with([
+            'detail_pelapor',
+            'detail_penerima_manfaat.informasi_anak',
+            'detail_terlapor',
+            'detail_kasus',
+        ])->forUser(Auth::user())->where('id_laporan', $id)->firstOrFail();
+
+        $rujukan = RujukanLaporan::where('id', $rujukanId)
+            ->where('id_laporan', $laporan->id_laporan)
+            ->firstOrFail();
+
+        $instansiName = SystemSetting::get('instansi_name', SettingSchema::default('instansi_name', 'Dinas Sosial, Pemberdayaan Perempuan dan Perlindungan Anak'));
+        $ppaUnitName = SystemSetting::get('ppa_unit_name', SettingSchema::default('ppa_unit_name', 'UPTD Perlindungan Perempuan dan Anak (PPA)'));
+        $officeAddress = SystemSetting::get('office_address', 'Jl. Pemuda No. 45, Kabupaten Nganjuk');
+        $hotlineNumber = SystemSetting::get('hotline_number', '');
+        $officeEmail = SystemSetting::get('office_email', '');
+        $appLogo = SystemSetting::get('app_logo');
+        $kopLogo = ($appLogo && is_file(public_path($appLogo)))
+            ? $appLogo
+            : 'admin/assets_2/images/logo_nganjuk.png';
+
+        $jabatanPenandatangan = $rujukan->jabatan_penandatangan
+            ?: SystemSetting::get('ppa_signer_title', SettingSchema::default('ppa_signer_title', 'Kepala UPTD Perlindungan Perempuan dan Anak'));
+        $namaPenandatangan = $rujukan->nama_penandatangan
+            ?: SystemSetting::get('ppa_signer_name', SettingSchema::default('ppa_signer_name', ''));
+        $nipPenandatangan = $rujukan->nip_penandatangan
+            ?: SystemSetting::get('ppa_signer_nip', SettingSchema::default('ppa_signer_nip', ''));
+
+        return view('backend.layout.page_admin.laporan.surat_rujukan', compact(
+            'laporan',
+            'rujukan',
+            'instansiName',
+            'ppaUnitName',
+            'officeAddress',
+            'hotlineNumber',
+            'officeEmail',
+            'kopLogo',
+            'jabatanPenandatangan',
+            'namaPenandatangan',
+            'nipPenandatangan'
+        ));
+    }
+
+    /**
+     * Unggah atau ganti lampiran bukti rujukan (scan surat bertanda tangan/stempel
+     * atau tanda terima instansi tujuan) ke storage privat (di luar public/).
+     */
+    public function uploadBuktiRujukan(Request $request, $id, $rujukanId)
+    {
+        if (Auth::user()->isAdminDinsos()) {
+            abort(403, 'Admin Dinsos tidak memiliki kewenangan mengunggah bukti rujukan PPA.');
+        }
+
+        $request->validate([
+            'file_bukti' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'file_bukti.required' => 'Pilih berkas bukti rujukan terlebih dahulu.',
+            'file_bukti.mimes' => 'Lampiran bukti rujukan harus berformat PDF, JPG, atau PNG.',
+            'file_bukti.max' => 'Ukuran lampiran bukti rujukan maksimal 5 MB.',
+        ]);
+
+        $laporan = Laporan::forUser(Auth::user())
+            ->where('id_laporan', $id)
+            ->firstOrFail();
+
+        $rujukan = RujukanLaporan::where('id', $rujukanId)
+            ->where('id_laporan', $laporan->id_laporan)
+            ->firstOrFail();
+
+        $file = $request->file('file_bukti');
+        $oldPath = $rujukan->bukti_path;
+
+        $newPath = Storage::disk('local')->putFile('rujukan_bukti', $file);
+        $rujukan->update([
+            'bukti_path' => $newPath,
+            'bukti_nama_asli' => $file->getClientOriginalName(),
+            'bukti_uploaded_at' => now(),
+        ]);
+
+        if ($oldPath && $oldPath !== $newPath && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        ActivityLog::record(
+            'dokumen',
+            "Mengunggah bukti rujukan #{$rujukan->id} untuk laporan #{$laporan->id_laporan} ({$rujukan->instansi_tujuan}).",
+            'laporan',
+            $laporan->id_laporan
+        );
+
+        $buktiUrl = route('laporan.rujukan.bukti.show', [$laporan->id_laporan, $rujukan->id]);
+
+        if ($request->ajax() || $request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Bukti rujukan berhasil diunggah.',
+                'bukti_url' => $buktiUrl,
+                'bukti_nama_asli' => $rujukan->bukti_nama_asli,
+                'bukti_uploaded_at' => optional($rujukan->bukti_uploaded_at)->format('d-m-Y H:i'),
+            ]);
+        }
+
+        return back()->with('success', 'Bukti rujukan berhasil diunggah.');
+    }
+
+    /**
+     * Tampilkan/unduh file bukti rujukan dari storage privat khusus Admin PPA.
+     */
+    public function lihatBuktiRujukan($id, $rujukanId)
+    {
+        if (Auth::user()->isAdminDinsos()) {
+            abort(403, 'Admin Dinsos tidak memiliki akses ke bukti rujukan PPA.');
+        }
+
+        $laporan = Laporan::forUser(Auth::user())
+            ->where('id_laporan', $id)
+            ->firstOrFail();
+
+        $rujukan = RujukanLaporan::where('id', $rujukanId)
+            ->where('id_laporan', $laporan->id_laporan)
+            ->firstOrFail();
+
+        if (! $rujukan->hasBukti() || ! Storage::disk('local')->exists($rujukan->bukti_path)) {
+            abort(404, 'Berkas bukti rujukan tidak ditemukan.');
+        }
+
+        $fullPath = Storage::disk('local')->path($rujukan->bukti_path);
+        $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($rujukan->bukti_nama_asli ?: basename($fullPath)));
+
+        return response()->file($fullPath, [
+            'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
     }
 public function proseskan($id)
     {
@@ -559,56 +873,11 @@ public function update(Request $request, $id_laporan)
 
 public function destroy($id)
 {
-    $user = Auth::user();
-
-    // Sama seperti update(): Admin Dinsos tidak boleh menghapus laporan PPA,
-    // termasuk laporan rujukan yang memang tampil di panel Dinsos.
-    abort_if($user->isAdminDinsos(), 403, 'Admin Dinsos tidak dapat menghapus laporan PPA.');
-
-    // Superadmin tidak berwenang menghapus laporan privat instansi (hanya audit aktivitas).
-    abort_if($user->isSuperAdmin(), 403, 'Superadmin tidak memiliki kewenangan menghapus laporan.');
-
-    // Hanya admin instansi, dan laporan dibatasi sesuai instansinya masing-masing.
-    abort_unless(in_array($user->role, ['admin', 'admin_ppa', 'admin_dinsos'], true), 403, 'Anda tidak memiliki kewenangan menghapus laporan.');
-
-    $laporan = Laporan::with([
-        'detail_pelapor',
-        'detail_penerima_manfaat.informasi_anak',
-        'detail_terlapor',
-        'detail_kasus'
-    ])->forUser($user)->findOrFail($id);
-
-    // Hapus informasi anak (jika ada)
-    if ($laporan->detail_penerima_manfaat) {
-        $laporan->detail_penerima_manfaat->informasi_anak()->delete();
-    }
-
-    // Hapus detail penerima manfaat
-    if ($laporan->detail_penerima_manfaat) {
-        $laporan->detail_penerima_manfaat->delete();
-    }
-
-    // Hapus detail pelapor
-    if ($laporan->detail_pelapor) {
-        $laporan->detail_pelapor->delete();
-    }
-
-    // Hapus detail terlapor
-    if ($laporan->detail_terlapor) {
-        $laporan->detail_terlapor->delete();
-    }
-
-    // Hapus detail kasus
-    if ($laporan->detail_kasus) {
-        $laporan->detail_kasus->delete();
-    }
-
-    // Hapus laporan utama
-    $laporan->delete();
-
-    ActivityLog::record('data', "Menghapus laporan #{$laporan->id_laporan} beserta seluruh detailnya.", 'laporan', $laporan->id_laporan);
-
-    return redirect()->route('selesai')->with('success', 'Data laporan berhasil dihapus.');
+    // Laporan pengaduan merupakan arsip publik & potensi alat bukti hukum
+    // (UU Kearsipan & SOP UPTD PPA) sehingga tidak diperbolehkan dihapus
+    // permanen oleh role mana pun. Laporan tidak valid/spam ditangani lewat
+    // aksi Tolak (status = ditolak + alasan_penolakan).
+    abort(403, 'Laporan pengaduan bersifat arsip permanen dan tidak dapat dihapus. Gunakan aksi Tolak untuk laporan tidak valid.');
 }
 
 
