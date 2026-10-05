@@ -269,9 +269,6 @@ class DinsosLaporanController extends Controller
                 $q->orWhere(function ($legacy) {
                     $legacy->whereNull('layanan_pjsrk')
                         ->where('kategori', 'Lainnya');
-                })->orWhere(function ($referred) {
-                    $referred->whereNull('layanan_pjsrk')
-                        ->where('status', 'dirujuk');
                 });
             }
         });
@@ -292,6 +289,7 @@ class DinsosLaporanController extends Controller
 
     /**
      * Status laporan beserta labelnya pada panel Dinsos.
+     * Status 'dirujuk' adalah kewenangan eksklusif PPA dan terisolasi dari Dinsos.
      */
     private function statusOptions(): array
     {
@@ -301,7 +299,6 @@ class DinsosLaporanController extends Controller
             'diproses' => 'Diproses',
             'selesai' => 'Selesai',
             'ditolak' => 'Ditolak',
-            'dirujuk' => 'Dirujuk',
         ];
     }
 
