@@ -18,6 +18,29 @@ class SuperadminRoleController extends Controller
         'Pelapor Cepat',
     ];
 
+    /**
+     * Daftar izin operasional yang benar-benar berlaku per peran (Opsi A):
+     * mencegah izin duplikat/tumpang tindih atau modul lintas instansi
+     * membingungkan Superadmin saat mengatur matriks hak akses.
+     */
+    private const PPA_PERMISSIONS = [
+        'laporan.view_ppa',
+        'laporan.process_ppa',
+        'laporan.rujuk_dinsos',
+        'chat.manage',
+        'rekapan.export',
+    ];
+
+    private const DINSOS_PERMISSIONS = [
+        'dinsos.dashboard.view',
+        'laporan.view_dinsos',
+        'laporan.process_dinsos',
+        'dinsos.laporan.verify',
+        'dinsos.laporan.finish',
+        'dinsos.laporan.reject',
+        'rekapan.export',
+    ];
+
     private function abortMobileOnlyRole(Role $role): void
     {
         if (in_array($role->name, self::MOBILE_ONLY_ROLES, true)) {
@@ -25,9 +48,49 @@ class SuperadminRoleController extends Controller
         }
     }
 
+    /**
+     * Ambil daftar Permission relevan untuk peran tertentu.
+     */
+    private function permissionsForRole(?string $roleName)
+    {
+        $query = Permission::query()->orderBy('group')->orderBy('id');
+
+        if ($roleName === 'superadmin') {
+            return $query->get();
+        }
+
+        if (in_array($roleName, ['admin_ppa', 'admin'], true)) {
+            return $query->whereIn('name', self::PPA_PERMISSIONS)->get();
+        }
+
+        if ($roleName === 'admin_dinsos') {
+            return $query->whereIn('name', self::DINSOS_PERMISSIONS)->get();
+        }
+
+        // Role kustom: tampilkan seluruh modul operasional PPA & Dinsos (tanpa izin duplikat/superadmin-only)
+        $operational = array_values(array_unique(array_merge(self::PPA_PERMISSIONS, self::DINSOS_PERMISSIONS)));
+
+        return $query->whereIn('name', $operational)->get();
+    }
+
     public function index()
     {
-        $roles = Role::withCount(['users', 'permissions'])->get();
+        $roles = Role::with('permissions:id,name')->withCount('users')->get();
+
+        foreach ($roles as $role) {
+            if (in_array($role->name, self::MOBILE_ONLY_ROLES, true)) {
+                $role->active_permissions_count = 0;
+                $role->available_permissions_count = 0;
+                continue;
+            }
+
+            $allowedIds = $this->permissionsForRole($role->name)->pluck('id')->all();
+            $ownedIds = $role->permissions->pluck('id')->all();
+
+            $role->available_permissions_count = count($allowedIds);
+            $role->active_permissions_count = count(array_intersect($ownedIds, $allowedIds));
+        }
+
         $permissions = Permission::all()->groupBy('group');
 
         return view('backend.superadmin.role.index', compact('roles', 'permissions'));
@@ -35,7 +98,8 @@ class SuperadminRoleController extends Controller
 
     public function create()
     {
-        $permissions = Permission::all()->groupBy('group');
+        $permissions = $this->permissionsForRole(null)->groupBy('group');
+
         return view('backend.superadmin.role.create', compact('permissions'));
     }
 
@@ -66,11 +130,17 @@ class SuperadminRoleController extends Controller
             'is_system' => false,
         ]);
 
-        if (!empty($validated['permissions'])) {
-            $role->permissions()->sync($validated['permissions']);
+        $allowedIds = $this->permissionsForRole($role->name)->pluck('id')->all();
+        $selectedIds = array_values(array_intersect(
+            array_map('intval', $validated['permissions'] ?? []),
+            $allowedIds
+        ));
+
+        if ($selectedIds !== []) {
+            $role->permissions()->sync($selectedIds);
         }
 
-        ActivityLog::record('data', "Membuat role '{$role->display_name}' ({$role->name}).", 'role', "role-{$role->id}");
+        ActivityLog::record('data', "Membuat role '{$role->display_name}' ({$role->name}) dengan " . count($selectedIds) . ' hak akses.', 'role', "role-{$role->id}");
 
         return redirect()->route('superadmin.roles.index')
             ->with('success', "Role '{$role->display_name}' berhasil dibuat.");
@@ -78,10 +148,16 @@ class SuperadminRoleController extends Controller
 
     public function edit($id)
     {
-        $role = Role::with('permissions')->findOrFail($id);
+        $role = Role::with('permissions')->withCount('users')->findOrFail($id);
         $this->abortMobileOnlyRole($role);
-        $permissions = Permission::all()->groupBy('group');
-        $assignedPermissionIds = $role->permissions->pluck('id')->toArray();
+
+        $rolePermissions = $this->permissionsForRole($role->name);
+        $allowedIds = $rolePermissions->pluck('id')->all();
+        $permissions = $rolePermissions->groupBy('group');
+        $assignedPermissionIds = array_values(array_intersect(
+            $role->permissions->pluck('id')->map(fn ($v) => (int) $v)->all(),
+            $allowedIds
+        ));
 
         return view('backend.superadmin.role.edit', compact('role', 'permissions', 'assignedPermissionIds'));
     }
@@ -102,7 +178,15 @@ class SuperadminRoleController extends Controller
         $role->description = $validated['description'] ?? null;
         $role->save();
 
-        $role->permissions()->sync($validated['permissions'] ?? []);
+        // Superadmin bersifat wildcard penuh — izinnya dijaga tetap utuh agar tidak self-lockout.
+        if ($role->name !== 'superadmin') {
+            $allowedIds = $this->permissionsForRole($role->name)->pluck('id')->all();
+            $selectedIds = array_values(array_intersect(
+                array_map('intval', $validated['permissions'] ?? []),
+                $allowedIds
+            ));
+            $role->permissions()->sync($selectedIds);
+        }
 
         ActivityLog::record('data', "Memperbarui role '{$role->display_name}' ({$role->name}) beserta hak aksesnya.", 'role', "role-{$role->id}");
 
