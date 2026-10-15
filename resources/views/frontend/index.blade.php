@@ -10,36 +10,53 @@
         $footerServices = setting_json('footer_services');
     @endphp
 
-    <body class="index-page">
+    <div class="index-page">
 
         <header id="header" class="header d-flex align-items-center fixed-top">
-            <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
+            <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between gap-2">
 
-                <a href="{{ url('/') }}" class="logo d-flex align-items-center">
+                <a href="{{ url('/') }}" class="logo d-flex align-items-center me-auto me-xl-0">
                     @if ($appLogo = \App\Models\SystemSetting::get('app_logo'))
-                        <img src="{{ asset($appLogo) }}" alt="Logo" style="max-height: 38px; margin-right: 10px; border-radius: 6px;">
+                        <img src="{{ asset($appLogo) }}" alt="Logo" class="header-logo-img">
                     @endif
                     <h1 class="sitename">{{ \App\Models\SystemSetting::get('app_name', 'SENTRA') }}</h1>
                 </a>
 
-                <nav id="navmenu" class="navmenu">
-                    <ul>
-                        <li><a href="#hero" class="active">{{ setting('nav_label_home') }}</a></li>
-                        <li><a href="#about">{{ setting('nav_label_about') }}</a></li>
-                        <li><a href="#swipper">{{ setting('nav_label_app') }}</a></li>
-                        <li><a href="#faq">{{ setting('nav_label_faq') }}</a></li>
-                        <li><a href="#information">{{ setting('nav_label_info') }}</a></li>
-                        <li><a href="#contact">{{ setting('nav_label_contact') }}</a></li>
-                        {{-- <li><a href="#team">Team</a></li> --}}
-                    </ul>
+                <nav id="navmenu" class="navmenu" aria-label="Navigasi utama">
+                    <div class="mobile-nav-backdrop" data-mobile-nav-close aria-hidden="true"></div>
+                    <div class="navmenu-panel">
+                        <div class="mobile-nav-header d-xl-none">
+                            <span class="mobile-nav-brand">{{ \App\Models\SystemSetting::get('app_name', 'SENTRA') }}</span>
+                            <button type="button" class="mobile-nav-close" data-mobile-nav-close aria-label="Tutup menu">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <ul>
+                            <li><a href="#hero" class="active">{{ setting('nav_label_home') }}</a></li>
+                            <li><a href="#about">{{ setting('nav_label_about') }}</a></li>
+                            <li><a href="#swipper">{{ setting('nav_label_app') }}</a></li>
+                            <li><a href="#faq">{{ setting('nav_label_faq') }}</a></li>
+                            <li><a href="#information">{{ setting('nav_label_info') }}</a></li>
+                            <li><a href="#contact">{{ setting('nav_label_contact') }}</a></li>
+                            {{-- <li><a href="#team">Team</a></li> --}}
+                            <li class="d-xl-none mobile-nav-admin-item">
+                                <a href="{{ route('login') }}" class="mobile-nav-admin-link">
+                                    <span><i class="bi bi-box-arrow-in-right me-2"></i>{{ setting('nav_label_admin') }}</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </nav>
 
-                <div class="d-flex align-items-center gap-2">
-                    <a href="{{ route('login') }}" class="btn btn-success"><i class="bi bi-box-arrow-in-right me-1"></i>
-                        {{ setting('nav_label_admin') }} </a>
+                <div class="header-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('login') }}" class="btn btn-success header-admin-btn">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        <span>{{ setting('nav_label_admin') }}</span>
+                    </a>
+                    <button type="button" class="mobile-nav-toggle d-xl-none" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="navmenu">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
                 </div>
-
-                <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
 
             </div>
         </header>
@@ -48,14 +65,13 @@
         <section id="hero" class="hero section dark-background2">
             <img src="{{ setting_image('hero_background') }}" alt="" class="hero-bg">
 
-            <div class="container d-flex flex-column align-items-center justify-content-center text-center"
-                style="min-height: 100vh;">
+            <div class="container hero-inner d-flex flex-column align-items-center justify-content-center text-center">
                 @if ($appLogo = \App\Models\SystemSetting::get('app_logo'))
-                    <img src="{{ asset($appLogo) }}" class="img-fluid animated mb-4"
-                        alt="Logo" style="max-width: 180px; max-height: 140px; object-fit: contain;">
+                    <img src="{{ asset($appLogo) }}" class="img-fluid animated mb-3 mb-md-4 hero-logo"
+                        alt="Logo">
                 @else
-                    <img src="{{ asset('landingpage/assets/img/logo_nganjuk.png') }}" class="img-fluid animated mb-4"
-                        alt="" style="max-width: 250px; height: auto;">
+                    <img src="{{ asset('landingpage/assets/img/logo_nganjuk.png') }}" class="img-fluid animated mb-3 mb-md-4 hero-logo"
+                        alt="">
                 @endif
 
                 <h1 class="text-white"><span>{{ \App\Models\SystemSetting::get('instansi_name', 'Dinas Sosial Pemberdayaan Perempuan dan Perlindungan Anak') }}</span></h1>
@@ -92,17 +108,17 @@
 
             <div class="container">
                 <div class="row gy-4 align-items-center features-item px-xl-5">
-                    <div class="col-md-5 d-flex align-items-center" data-aos="zoom-in" data-aos-delay="200">
-                        <img src="{{ setting_image('about_image') }}" class="img-fluid" alt="">
+                    <div class="col-lg-5 d-flex align-items-center justify-content-center" data-aos="zoom-in" data-aos-delay="200">
+                        <img src="{{ setting_image('about_image') }}" class="img-fluid about-illustration" alt="">
                     </div>
-                    <div class="col-md-7" data-aos="fade-left" data-aos-delay="300" style="text-align: justify;">
+                    <div class="col-lg-7 about-text-col" data-aos="fade-left" data-aos-delay="300">
                         <p data-aos="fade-up" data-aos-delay="400">
                             {{ setting('about_paragraph_1') }}
                         </p>
-                        <ul data-aos="fade-up" data-aos-delay="500">
-                            <li><i class="bi bi-check2-circle"></i><span> {{ setting('about_bullet_1') }}</span></li>
-                            <li><i class="bi bi-check2-circle"></i><span> {{ setting('about_bullet_2') }}</span></li>
-                            <li><i class="bi bi-check2-circle"></i><span> {{ setting('about_bullet_3') }}</span></li>
+                        <ul class="about-list" data-aos="fade-up" data-aos-delay="500">
+                            <li><i class="bi bi-check2-circle"></i><span>{{ setting('about_bullet_1') }}</span></li>
+                            <li><i class="bi bi-check2-circle"></i><span>{{ setting('about_bullet_2') }}</span></li>
+                            <li><i class="bi bi-check2-circle"></i><span>{{ setting('about_bullet_3') }}</span></li>
                         </ul>
                         <p data-aos="fade-up" data-aos-delay="600">
                             {{ setting('about_paragraph_2') }}
@@ -128,9 +144,14 @@
                             <div class="swiper my-swiper-3d">
                                 <div class="swiper-wrapper">
                                     @foreach ($screenshots as $screenshot)
+                                        @php
+                                            $shotSrc = ltrim((string) ($screenshot['src'] ?? ''), '/');
+                                            $shotFull = public_path($shotSrc);
+                                            $shotVer = ($shotSrc !== '' && file_exists($shotFull)) ? ('?v=' . filemtime($shotFull)) : '';
+                                        @endphp
                                         <div class="swiper-slide">
                                             <div class="phone-mockup">
-                                                <img src="{{ asset($screenshot['src'] ?? '') }}"
+                                                <img src="{{ asset($shotSrc) }}{{ $shotVer }}"
                                                     alt="{{ $screenshot['alt'] ?? '' }}" class="app-screenshot">
 
                                             </div>
@@ -200,18 +221,18 @@
         <!-- Faq Section -->
         <section id="faq" class="faq section">
 
-            <div class="container-fluid">
+            <div class="container">
 
-                <div class="row gy-4">
+                <div class="row gy-4 justify-content-center">
 
-                    <div class="col-lg-7 mx-auto d-flex flex-column justify-content-center order-2 order-lg-1">
+                    <div class="col-lg-8 col-md-10 mx-auto d-flex flex-column justify-content-center">
 
-                        <div class="container section-title text-center" data-aos="fade-up" data-aos-delay="100">
+                        <div class="section-title text-center" data-aos="fade-up" data-aos-delay="100">
                             <h2 class="section-main-title">{{ setting('faq_title') }}</h2>
                             <p class="section-description">{{ setting('faq_subtitle') }}</p>
                         </div>
 
-                        <div class="faq-container px-xl-5" data-aos="fade-up" data-aos-delay="200">
+                        <div class="faq-container" data-aos="fade-up" data-aos-delay="200">
 
                             @foreach ($faqs as $faq)
                                 <div class="faq-item">
@@ -243,16 +264,10 @@
                     <p class="section-description">{{ setting('information_subtitle') }}</p>
                 </div>
 
-                <div class="row g-4">
+                <div class="row g-4 justify-content-center">
                     @if (isset($informasiList) && $informasiList->count() > 0)
                         @foreach ($informasiList as $index => $informasi)
-                            @php
-                                $isLastRowSingle = $loop->remaining == 0 && $loop->count % 3 == 1;
-                                $isLastRowDouble = $loop->remaining == 1 && $loop->count % 3 == 2;
-                            @endphp
-
-                            <div
-                                class="@if ($isLastRowSingle) col-lg-4 offset-lg-4 col-md-6 offset-md-3 @elseif($isLastRowDouble) col-lg-4 col-md-6 @else col-md-6 col-lg-4 @endif mb-4">
+                            <div class="col-12 col-md-6 col-lg-4 mb-2 mb-md-4">
                                 <div class="card h-100 shadow-sm border-0 rounded-4 hover-shadow">
 
                                     <!-- Gambar dengan error handling yang lebih baik -->
@@ -293,7 +308,7 @@
                                             {{ \Illuminate\Support\Str::limit(strip_tags($informasi->deskripsi ?? ''), 100, '...') }}
                                         </p>
 
-                                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                                        <div class="mt-auto d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
                                             <small class="badge bg-light text-dark">
                                                 {{ $informasi->created_at ? $informasi->created_at->diffForHumans() : 'Tanggal tidak tersedia' }}
                                             </small>
@@ -364,12 +379,12 @@
                                 @endif
 
                                 <!-- Meta Information -->
-                                <div class="d-flex align-items-center mb-4 text-muted small border-bottom pb-3">
-                                    <span class="badge bg-success me-3">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-4 text-muted small border-bottom pb-3">
+                                    <span class="badge bg-success">
                                         <i class="bi bi-megaphone me-1"></i>Informasi
                                     </span>
                                     @if ($informasi->created_at)
-                                        <span class="me-3">
+                                        <span>
                                             <i class="bi bi-clock me-1"></i>{{ $informasi->created_at->diffForHumans() }}
                                         </span>
                                         <span>
@@ -430,7 +445,13 @@
                             <h3>{{ setting('contact_label_hotline') }}</h3>
                             <p>{{ setting('hotline_number', '(0358) 3550722') }}</p>
                             @if ($emergencyCall = setting('emergency_call'))
-                                <p><small class="text-danger fw-bold"><i class="bi bi-exclamation-octagon me-1"></i>Darurat: {{ $emergencyCall }}</small></p>
+                                <p class="mt-2 mb-0">
+                                    <span class="d-inline-flex align-items-center justify-content-center gap-1 px-2 py-1 rounded-pill text-danger fw-bold"
+                                        style="font-size: 13px; background: rgba(220, 53, 69, 0.08);">
+                                        <i class="bi bi-exclamation-octagon" style="font-size: 14px; line-height: 1;"></i>
+                                        <span>Darurat: {{ $emergencyCall }}</span>
+                                    </span>
+                                </p>
                             @endif
                         </div>
                     </div><!-- End Info Item -->
@@ -525,5 +546,5 @@
 
         </footer>
 
-    </body>
+    </div>
 @endsection
