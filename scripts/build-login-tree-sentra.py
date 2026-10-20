@@ -194,19 +194,167 @@ def main() -> None:
         scene[y, xs_hole] = a[y, xl] * (1 - t) + a[y, xr] * t
     scene = ndi.gaussian_filter(scene, sigma=(1.2, 1.2, 0))
 
+    # ------------------------------------------------- langit: matahari, awan, burung
+    # Area langit kanan atas (x: 860..1550, y: 30..250) dipecah menjadi lapisan
+    # terpisah agar matahari, 3 awan, dan 4 burung bisa dianimasikan lembut tanpa
+    # meninggalkan bayangan ganda di sentra-scene.png.
+    SKY_X0, SKY_X1, SKY_Y0, SKY_Y1 = 860, 1550, 30, 250
+    sky_bg = a[10:40, 1000:1200].mean(axis=(0, 1))
+    sky_sub = a[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1]
+    sr, sg, sb = sky_sub[..., 0], sky_sub[..., 1], sky_sub[..., 2]
+    slum = sky_sub.mean(axis=2)
+
+    # 1) Matahari: fit lingkaran utuh pada busur yang tidak tertutup awan,
+    #    sehingga saat awan bergeser di depannya tidak muncul lubang potongan.
+    sun_raw = np.zeros((H, W), bool)
+    sun_raw[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1] = (sr > 220) & (sr - sg > 70)
+    sun_core = np.zeros((H, W), bool)
+    sun_core[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1] = (sr > 235) & (sg < 130) & (sb < 150)
+    sun_rgb = a[sun_core].mean(axis=0)
+
+    sun_border = sun_raw & ~ndi.binary_erosion(sun_raw)
+    bys, bxs = np.nonzero(sun_border)
+    arc = ((bys < 132) & (bxs < 1370)) | ((bys < 72) & (bxs < 1410))
+    ax, ay = bxs[arc].astype(np.float64), bys[arc].astype(np.float64)
+    M = np.column_stack([2 * ax, 2 * ay, np.ones_like(ax)])
+    sol, *_ = np.linalg.lstsq(M, ax**2 + ay**2, rcond=None)
+    sun_cx, sun_cy = float(sol[0]), float(sol[1])
+    sun_r = float(np.sqrt(sol[2] + sun_cx**2 + sun_cy**2))
+    print("matahari: pusat (%.2f, %.2f), radius %.2f" % (sun_cx, sun_cy, sun_r))
+
+    yy, xx = np.ogrid[:H, :W]
+    dist_sun = np.sqrt((xx - sun_cx) ** 2 + (yy - sun_cy) ** 2)
+    sun_alpha = np.clip(sun_r + 0.6 - dist_sun, 0.0, 1.0)
+    sun_rgba = np.zeros((H, W, 4), dtype=np.uint8)
+    sun_rgba[..., :3] = np.round(sun_rgb).astype(np.uint8)
+    sun_rgba[sun_alpha < 0.01, :3] = 0
+    sun_rgba[..., 3] = np.round(sun_alpha * 255).astype(np.uint8)
+    Image.fromarray(sun_rgba, "RGBA").save(OUT / "sentra-sun.png", optimize=True)
+    print("sentra-sun.png %d byte" % (OUT / "sentra-sun.png").stat().st_size)
+
+    # 2) 4 Burung: objek gelap (navy) di atas langit putih bersih.
+    birds_sub = (slum < 170) & ~(sun_raw[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1])
+    blab, bn = ndi.label(birds_sub, structure=np.ones((3, 3)))
+    bird_comps = []
+    for idx in range(1, bn + 1):
+        ys_b, xs_b = np.nonzero(blab == idx)
+        if len(ys_b) < 40:
+            continue
+        bird_comps.append((float(xs_b.mean() + SKY_X0), float(ys_b.mean() + SKY_Y0), idx))
+    # Urutkan kiri -> kanan agar indeks 1..4 konsisten.
+    bird_comps.sort(key=lambda item: item[0])
+
+    birds_all_mask = np.zeros((H, W), bool)
+    bird_centers = []
+    for bi, (bcx, bcy, idx) in enumerate(bird_comps, start=1):
+        bmask = np.zeros((H, W), bool)
+        bmask[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1] = blab == idx
+        # Perluas sedikit untuk menangkap piksel anti-aliasing sayap yang lembut.
+        bzone = ndi.binary_dilation(bmask, iterations=3)
+        birds_all_mask |= bzone
+        # Ekstraksi alpha halus terhadap latar langit putih (un-premultiply)
+        # agar tepi sayap tajam tanpa halo putih.
+        bird_core_rgb = a[bmask & (a.mean(axis=2) < 115)].mean(axis=0)
+        denom = np.maximum(np.linalg.norm(sky_bg - bird_core_rgb), 1.0)
+        alpha_est = np.linalg.norm(sky_bg - a, axis=2) / denom
+        alpha_est = np.clip(alpha_est, 0.0, 1.0)
+        alpha_b = np.where(bzone, alpha_est, 0.0)
+        alpha_b[alpha_b < 0.06] = 0.0
+        bird_rgba = np.zeros((H, W, 4), dtype=np.uint8)
+        bird_rgba[..., :3] = np.round(bird_core_rgb).astype(np.uint8)
+        bird_rgba[alpha_b < 0.01, :3] = 0
+        bird_rgba[..., 3] = np.round(alpha_b * 255).astype(np.uint8)
+        fname = "sentra-bird-%d.png" % bi
+        Image.fromarray(bird_rgba, "RGBA").save(OUT / fname, optimize=True)
+        bird_centers.append((fname, bcx / W * 100.0, bcy / H * 100.0))
+        print("%s %d byte (pusat %.2f%% %.2f%%)" % (fname, (OUT / fname).stat().st_size, bcx / W * 100.0, bcy / H * 100.0))
+
+    # 3) 3 Awan: komponen biru-abu lembut di langit, tanpa kontaminasi merah matahari.
+    clouds_sub = (slum < 249.5) & (sb >= sr - 2) & ~(sun_raw[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1]) & ~(birds_all_mask[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1])
+    clab, cn = ndi.label(clouds_sub, structure=np.ones((3, 3)))
+    cloud_comps = []
+    for idx in range(1, cn + 1):
+        ys_c, xs_c = np.nonzero(clab == idx)
+        if len(ys_c) < 1500:
+            continue
+        cloud_comps.append((float(xs_c.mean() + SKY_X0), float(ys_c.mean() + SKY_Y0), idx))
+    # Urutkan kiri -> kanan: cloud-1 (kiri), cloud-2 (depan bawah matahari), cloud-3 (kanan atas matahari).
+    cloud_comps.sort(key=lambda item: item[0])
+
+    clouds_all_mask = np.zeros((H, W), bool)
+    cloud_centers = []
+    for ci, (ccx, ccy, idx) in enumerate(cloud_comps, start=1):
+        cmask = np.zeros((H, W), bool)
+        cmask[SKY_Y0:SKY_Y1, SKY_X0:SKY_X1] = clab == idx
+        cmask = ndi.binary_closing(cmask, structure=np.ones((3, 3)))
+        cmask = ndi.binary_fill_holes(cmask)
+        clouds_all_mask |= cmask
+        # Ambil warna murni bagian dalam awan (jauh dari batas matahari) agar tepi awan
+        # yang melintas di depan matahari bebas bias merah muda.
+        c_inner = ndi.binary_erosion(cmask, iterations=3)
+        cloud_rgb = a[c_inner].mean(axis=0)
+        alpha_c = ndi.gaussian_filter(cmask.astype(np.float64), 0.85)
+        alpha_c = np.clip(alpha_c * 1.15, 0.0, 1.0)
+        alpha_c[alpha_c < 0.02] = 0.0
+        cloud_rgba = np.zeros((H, W, 4), dtype=np.uint8)
+        cloud_rgba[..., :3] = np.round(cloud_rgb).astype(np.uint8)
+        cloud_rgba[alpha_c < 0.01, :3] = 0
+        cloud_rgba[..., 3] = np.round(alpha_c * 255).astype(np.uint8)
+        fname = "sentra-cloud-%d.png" % ci
+        Image.fromarray(cloud_rgba, "RGBA").save(OUT / fname, optimize=True)
+        cloud_centers.append((fname, ccx / W * 100.0, ccy / H * 100.0))
+        print("%s %d byte (pusat %.2f%% %.2f%%)" % (fname, (OUT / fname).stat().st_size, ccx / W * 100.0, ccy / H * 100.0))
+
+    # Bersihkan area langit (matahari, awan, burung) pada sentra-scene.png
+    # menjadi warna langit putih bersih agar tidak ada duplikasi statis.
+    sky_erase = ndi.binary_dilation(
+        (dist_sun <= sun_r + 3.0) | clouds_all_mask | birds_all_mask,
+        iterations=4,
+    )
+    scene[sky_erase] = sky_bg
+
     # ------------------------------------------------------------ simpan
-    def save(mask, name, feather, erode=False):
+    def save(mask, name, feather, erode=False, rgb_override=None):
         m = ndi.binary_erosion(mask, iterations=1) if erode else mask
         alpha = ndi.gaussian_filter(m.astype(np.float64), feather)
         alpha = np.clip(alpha * 1.15, 0, 1)
-        rgb = a.copy()
+        rgb = (rgb_override if rgb_override is not None else a).copy()
         rgb[alpha < 0.02] = 0  # pangkas data warna di area transparan
         rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
         Image.fromarray(rgba, "RGBA").save(OUT / name, optimize=True)
         print("%s %d byte" % (name, (OUT / name).stat().st_size))
 
+    # Ubah warna isi buku hijau pada wanita di ayunan (x: 604..658, y: 656..698)
+    # menjadi putih kertas lembut tanpa menyentuh outline navy, jari tangan, atau
+    # papan ayunan hijau di bawahnya (y >= 728).
+    swing_rgb = a.copy()
+    bx0, bx1, by0, by1 = 604, 658, 656, 698
+    book_patch = swing_rgb[by0:by1, bx0:bx1]
+    pr, pg, pb = book_patch[..., 0], book_patch[..., 1], book_patch[..., 2]
+    max_rb = np.maximum(pr, pb)
+    green_excess = pg - max_rb
+
+    # Gradasi putih kertas lembut (sedikit lebih terang ke kanan atas, selaras gaya vektor)
+    py_grid, px_grid = np.mgrid[0 : (by1 - by0), 0 : (bx1 - bx0)]
+    grad_t = np.clip((px_grid / max(bx1 - bx0 - 1, 1)) * 0.65 + (1.0 - py_grid / max(by1 - by0 - 1, 1)) * 0.35, 0.0, 1.0)
+    paper_r = 242.0 + 12.0 * grad_t
+    paper_g = 246.0 + 9.0 * grad_t
+    paper_b = 251.0 + 4.0 * grad_t
+    paper_white = np.stack([paper_r, paper_g, paper_b], axis=-1)
+
+    # Bobot kehijauan halus untuk bagian dalam buku + pembersihan bias hijau tipis di tepi navy
+    w_white = np.clip((green_excess - 4.0) / 18.0, 0.0, 1.0)
+    book_new = book_patch * (1.0 - w_white[..., None]) + paper_white * w_white[..., None]
+    # Hilangkan sisa tint hijau/teal tipis di pinggiran gelap outline navy buku
+    dark_fringe = (green_excess > 1.0) & (w_white < 0.85) & (book_patch.mean(axis=2) < 185.0)
+    book_new[dark_fringe, 1] = np.minimum(
+        book_new[dark_fringe, 1],
+        0.48 * book_new[dark_fringe, 0] + 0.52 * book_new[dark_fringe, 2],
+    )
+    swing_rgb[by0:by1, bx0:bx1] = book_new
+
     save(tree, "sentra-tree.png", 0.7, erode=False)
-    save(swing, "sentra-swing.png", 0.6, erode=False)
+    save(swing, "sentra-swing.png", 0.6, erode=False, rgb_override=swing_rgb)
     Image.fromarray(scene.astype(np.uint8), "RGB").save(OUT / "sentra-scene.png", optimize=True)
     print("sentra-scene.png %d byte" % (OUT / "sentra-scene.png").stat().st_size)
 
