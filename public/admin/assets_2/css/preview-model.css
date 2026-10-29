@@ -131,8 +131,11 @@
     color: #1f2937;
     min-height: 2.5rem;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 6px;
     word-wrap: break-word;
+    overflow-wrap: anywhere;
     line-height: 1.5;
     transition: all 0.2s ease;
 }
@@ -363,18 +366,22 @@
 }
 
 @media (max-width: 576px) {
-    .modal-header {
+    #previewModal .modal-header,
+    #previewModalProses .modal-header {
         padding: 1rem;
     }
-    
-    .modal-footer {
+
+    #previewModal .modal-footer,
+    #previewModalProses .modal-footer {
         padding: 0.8rem;
         flex-direction: column;
         gap: 0.5rem;
     }
-    
-    .btn-print,
-    .btn-secondary {
+
+    #previewModal .btn-print,
+    #previewModalProses .btn-print,
+    #previewModal .modal-footer .btn,
+    #previewModalProses .modal-footer .btn {
         width: 100%;
         justify-content: center;
     }
