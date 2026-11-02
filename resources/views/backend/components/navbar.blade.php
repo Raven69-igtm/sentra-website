@@ -3,16 +3,48 @@
     $isDinsos = $user && $user->isAdminDinsos();
     $appName = \App\Models\SystemSetting::get('app_name', 'SENTRA');
 
-    // Identitas instansi (Diferensiasi #2: sub-label di bawah nama aplikasi)
-    $instansiLabel = $isDinsos ? 'Dinas Sosial Nganjuk' : 'UPTD PPA';
+    // Identitas instansi (Civic Command: pembeda jelas antara UPTD PPA & Dinas Sosial)
+    $instansiLabel = $isDinsos ? 'Dinas Sosial Nganjuk' : 'UPTD PPA Nganjuk';
+    $instansiShort = $isDinsos ? 'Dinas Sosial' : 'UPTD PPA';
     $roleLabel = $isDinsos ? 'Admin Dinsos' : 'Admin PPA';
     $homeRoute = $isDinsos ? route('dinsos.dashboard') : route('dashboard');
-    $accent = $isDinsos ? '#B45309' : '#006039';
+    $accent = $isDinsos ? '#EA580C' : '#059669';
 
-    // Inisial avatar (tanpa dependensi jaringan)
+    // Konteks halaman aktif untuk bilah topbar kiri
+    $sectionLabel = 'Ringkasan Operasional';
+    if (request()->routeIs('dashboard') || request()->routeIs('dinsos.dashboard')) {
+        $sectionLabel = 'Dashboard';
+    } elseif (request()->routeIs('laporan_proses')) {
+        $sectionLabel = 'Laporan Diproses';
+    } elseif (request()->routeIs('selesai')) {
+        $sectionLabel = 'Arsip Laporan Selesai';
+    } elseif (request()->routeIs('laporan.show')) {
+        $sectionLabel = 'Detail Laporan';
+    } elseif (request()->routeIs('laporan.edit')) {
+        $sectionLabel = 'Sunting Laporan';
+    } elseif (request()->routeIs('laporan_cepat*') || request()->routeIs('dinsos.laporan_cepat*')) {
+        $sectionLabel = 'Laporan Cepat';
+    } elseif (request()->routeIs('dinsos.laporan.*')) {
+        $sectionLabel = 'Laporan PJSRK';
+    } elseif (request()->routeIs('dinsos.layanan')) {
+        $layananSlug = (string) request()->route('layanan');
+        $sectionLabel = \App\Models\Laporan::LAYANAN_PJSRK[$layananSlug] ?? 'Layanan PJSRK';
+    } elseif (request()->routeIs('rekapan')) {
+        $sectionLabel = 'Rekapan Laporan';
+    } elseif (request()->routeIs('chat.*')) {
+        $sectionLabel = 'Chat Konsultasi';
+    } elseif (request()->routeIs('admin.profile.*') || request()->routeIs('dinsos.profile.*')) {
+        $sectionLabel = 'Profil Saya';
+    }
+
+    $todayLabel = \Carbon\Carbon::now()->locale('id')->translatedFormat('d M Y');
+
+    // Inisial avatar & foto profil jika sudah diunggah
     $namaUser = $user->nama ?? 'Admin';
     $namaParts = preg_split('/\s+/', trim($namaUser));
     $initials = mb_strtoupper(mb_substr($namaParts[0] ?? 'A', 0, 1) . mb_substr($namaParts[1] ?? '', 0, 1));
+    $avatarUrl = $user?->avatar_url;
+    $profileRoute = $isDinsos ? route('dinsos.profile.edit') : route('admin.profile.edit');
 @endphp
 
 {{-- ============================================================
@@ -32,11 +64,11 @@
         </span>
     </a>
 
-    <div class="nav-control" title="Buka / tutup menu" role="button" aria-label="Buka atau tutup menu">
+    <button type="button" class="nav-control" title="Buka / tutup menu" aria-label="Buka atau tutup menu" aria-expanded="false">
         <div class="hamburger">
             <span class="line"></span><span class="line"></span><span class="line"></span>
         </div>
-    </div>
+    </button>
 </div>
 
 {{-- ============================================================
@@ -46,16 +78,31 @@
     <div class="header-content">
         <nav class="navbar navbar-expand">
             <div class="collapse navbar-collapse justify-content-between">
-                <div class="header-left d-flex align-items-center"></div>
+                <div class="header-left d-none d-lg-flex align-items-center">
+                    <div class="topbar-context">
+                        <span class="topbar-unit-text">{{ $instansiShort }}</span>
+                        <span class="topbar-sep" aria-hidden="true">/</span>
+                        <span class="topbar-section">{{ $sectionLabel }}</span>
+                    </div>
+                </div>
 
                 <ul class="navbar-nav header-right">
+                    <li class="nav-item d-none d-xl-flex align-items-center">
+                        <span class="topbar-date" title="Tanggal operasional">{{ $todayLabel }}</span>
+                    </li>
                     {{-- Notifikasi: komponen Livewire (polling 10 detik) --}}
                     <livewire:notifikasi-bell />
 
                     {{-- Chip profil --}}
                     <li class="nav-item dropdown header-profile">
                         <a class="nav-link" href="#" role="button" data-toggle="dropdown" aria-expanded="false">
-                            <span class="profile-avatar">{{ $initials }}</span>
+                            <span class="profile-avatar" style="overflow: hidden;">
+                                @if ($avatarUrl)
+                                    <img src="{{ $avatarUrl }}" alt="Foto Profil {{ $namaUser }}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                                @else
+                                    {{ $initials }}
+                                @endif
+                            </span>
                             <span class="profile-meta d-none d-md-block">
                                 <span class="profile-name">{{ $namaUser }}</span>
                                 <span class="profile-role">{{ $roleLabel }}</span>
@@ -69,8 +116,8 @@
                                     {{ $user->email ?? '-' }}
                                 </strong>
                             </div>
-                            <a href="#confirmPasswordModal" class="dropdown-item">
-                                <i class="fa fa-key me-2"></i> Reset Password
+                            <a href="{{ $profileRoute }}" wire:navigate class="dropdown-item">
+                                <i class="fa fa-user me-2"></i> Profil Saya
                             </a>
                             <form method="POST" action="{{ route('logout') }}" id="logout-form">
                                 @csrf
@@ -86,24 +133,36 @@
     </div>
 </div>
 
-@include('backend.components.style-confirm')
-
 <script>
     function confirmLogout() {
-        Swal.fire({
-            title: 'Konfirmasi Logout',
-            text: 'Apakah Anda yakin ingin keluar dari panel ini?',
-            icon: 'question',
-            iconColor: '{{ $accent }}',
-            showCancelButton: true,
-            confirmButtonColor: '{{ $accent }}',
-            cancelButtonColor: '#94A3B8',
-            confirmButtonText: 'Ya, Logout',
-            cancelButtonText: 'Batal',
-            reverseButtons: true
-        }).then((result) => {
+        window.sentraConfirm({
+            title: 'Keluar dari {{ $roleLabel }}?',
+            text: 'Sesi Anda akan diakhiri dan Anda perlu masuk kembali untuk mengakses panel ini.',
+            variant: 'logout',
+            confirmText: 'Ya, Logout',
+            cancelText: 'Batal'
+        }).then(function (result) {
             if (result.isConfirmed) {
-                document.getElementById('logout-form').submit();
+                var form = document.getElementById('logout-form');
+                if (!form) {
+                    window.location.href = '{{ route("index") }}';
+                    return;
+                }
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    },
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    redirect: 'follow'
+                }).then(function () {
+                    window.location.href = '{{ route("index") }}';
+                }).catch(function () {
+                    window.location.href = '{{ route("index") }}';
+                });
             }
         });
     }
