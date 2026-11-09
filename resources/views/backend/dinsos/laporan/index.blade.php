@@ -19,7 +19,7 @@
         ])
 
         {{-- FILTER --}}
-        <div class="filter-bar">
+        <div class="filter-bar" data-reveal style="--d:0ms">
             <form method="GET" action="{{ $filterRoute }}" data-livewire-navigate>
                 <div class="filter-grid">
                     <div class="filter-field" style="flex: 2 1 260px;">
@@ -83,7 +83,7 @@
         </div>
 
         {{-- TABEL LAPORAN — area live: filter & pagination menukar bagian ini saja --}}
-        <div class="card" data-live-region="dinsos-laporan">
+        <div class="card" data-live-region="dinsos-laporan" data-reveal style="--d:80ms">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
                 <div>
                     <h4 class="card-title mb-1">Daftar Laporan</h4>
@@ -104,7 +104,7 @@
                                 <th>Lokasi</th>
                                 <th>Tanggal</th>
                                 <th>Status</th>
-                                <th>Aksi</th>
+                                <th class="col-aksi">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -144,9 +144,9 @@
                                 @endphp
                                 <tr>
                                     <td class="text-muted">{{ $laporan->firstItem() + $index }}</td>
-                                    <td>
+                                    <td class="col-ticket">
                                         <a href="{{ route('dinsos.laporan.show', $item->id_laporan) }}"
-                                            wire:navigate class="fw-semibold">
+                                            wire:navigate>
                                             {{ $item->id_laporan }}
                                         </a>
                                     </td>
@@ -190,7 +190,7 @@
                                             </small>
                                         @endif
                                     </td>
-                                    <td class="text-muted">
+                                    <td class="text-muted col-tanggal">
                                         <div>{{ optional($tanggalTampil)->format('d-m-Y') ?? '-' }}</div>
                                         <small
                                             title="{{ $adaJam ? 'Waktu kejadian' : 'Waktu laporan masuk' }}">
@@ -200,24 +200,38 @@
                                     <td>
                                         @include('backend.components.status-pill', ['status' => $item->status])
                                     </td>
-                                    <td>
-                                        <div class="action-group">
+                                    <td class="col-aksi">
+                                        @php
+                                            $bisaTolak = in_array($item->status, ['dikirim', 'diterima', 'diproses'], true);
+                                        @endphp
+                                        <div class="action-group action-group-nowrap">
                                             <a href="{{ route('dinsos.laporan.show', $item->id_laporan) }}"
-                                                wire:navigate class="btn btn-instansi-soft btn-sm btn-pill">Detail</a>
+                                                wire:navigate class="btn-action-icon" title="Lihat Detail Laporan"
+                                                aria-label="Lihat Detail Laporan">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
 
                                             @if (in_array($item->status, ['dikirim', 'diterima'], true))
                                                 <form method="POST"
-                                                    action="{{ route('dinsos.laporan.verifikasi', $item->id_laporan) }}">
+                                                    action="{{ route('dinsos.laporan.verifikasi', $item->id_laporan) }}"
+                                                    data-confirm
+                                                    data-confirm-title="Verifikasi Laporan?"
+                                                    data-confirm-text="Laporan {{ $item->id_laporan }} akan diverifikasi dan dilanjutkan ke tahap penanganan."
+                                                    data-confirm-btn="Ya, Verifikasi"
+                                                    data-confirm-variant="primary">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit"
                                                         class="btn btn-instansi-primary btn-sm btn-pill">Verifikasi</button>
                                                 </form>
-                                            @endif
-
-                                            @if ($item->status === 'diproses')
+                                            @elseif ($item->status === 'diproses')
                                                 <form method="POST"
-                                                    action="{{ route('dinsos.laporan.selesai', $item->id_laporan) }}">
+                                                    action="{{ route('dinsos.laporan.selesai', $item->id_laporan) }}"
+                                                    data-confirm
+                                                    data-confirm-title="Selesaikan Laporan?"
+                                                    data-confirm-text="Laporan {{ $item->id_laporan }} akan ditandai selesai dan dipindahkan ke arsip."
+                                                    data-confirm-btn="Ya, Selesai"
+                                                    data-confirm-variant="primary">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit"
@@ -225,13 +239,26 @@
                                                 </form>
                                             @endif
 
-                                            @if (in_array($item->status, ['dikirim', 'diterima', 'diproses'], true))
-                                                <button type="button" class="btn btn-danger btn-sm btn-pill js-reject"
-                                                    data-toggle="modal" data-target="#rejectModal"
-                                                    data-action="{{ route('dinsos.laporan.tolak', $item->id_laporan) }}"
-                                                    data-ticket="{{ $item->id_laporan }}">
-                                                    Tolak
-                                                </button>
+                                            @if ($bisaTolak)
+                                                <div class="dropdown">
+                                                    <button type="button" class="btn-action-icon" data-toggle="dropdown"
+                                                        data-boundary="window" aria-haspopup="true" aria-expanded="false"
+                                                        title="Aksi lainnya" aria-label="Aksi lainnya">
+                                                        <i class="fa fa-ellipsis-v"></i>
+                                                    </button>
+                                                    <div class="dropdown-menu dropdown-menu-right ppa-action-menu">
+                                                        <a href="{{ route('dinsos.laporan.show', $item->id_laporan) }}"
+                                                            wire:navigate class="dropdown-item">
+                                                            <i class="fa fa-file-lines"></i> Buka Detail Lengkap
+                                                        </a>
+                                                        <div class="dropdown-divider"></div>
+                                                        <button type="button" class="dropdown-item text-danger js-reject"
+                                                            data-action="{{ route('dinsos.laporan.tolak', $item->id_laporan) }}"
+                                                            data-ticket="{{ $item->id_laporan }}">
+                                                            <i class="fa fa-ban"></i> Tolak Laporan
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             @endif
                                         </div>
                                     </td>
@@ -259,13 +286,19 @@
         </div>
     </div>
 
-    {{-- Modal Tolak --}}
+    {{-- Modal Tolak (selaras dengan gaya institusional Modal Tolak PPA di instansi.css) --}}
     <div class="modal fade" id="rejectModal" tabindex="-1" role="dialog" aria-labelledby="rejectModalLabel"
         aria-hidden="true">
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="rejectModalLabel">Tolak Laporan</h5>
+                    <div class="tolak-modal-heading">
+                        <span class="tolak-modal-icon" aria-hidden="true"><i class="fa fa-ban"></i></span>
+                        <div>
+                            <h5 class="modal-title mb-0" id="rejectModalLabel">Tolak Laporan PJSRK</h5>
+                            <p class="tolak-modal-subtitle">Berikan alasan penolakan yang jelas untuk catatan arsip &amp; pelapor</p>
+                        </div>
+                    </div>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
@@ -274,18 +307,33 @@
                     @csrf
                     @method('PUT')
                     <div class="modal-body">
-                        <p id="rejectDescription" class="text-muted" style="font-size: .85rem;">
-                            Tambahkan alasan penolakan untuk laporan ini.
-                        </p>
-                        <div class="form-group mb-0">
-                            <label class="form-label">Alasan Penolakan</label>
-                            <textarea name="alasan_penolakan" class="form-control" rows="4" required maxlength="1000"
-                                placeholder="Contoh: Laporan tidak sesuai dengan layanan Dinsos atau data tidak lengkap."></textarea>
+                        <div class="tolak-summary-card">
+                            <div class="tolak-summary-top">
+                                <span class="tolak-meta-item">
+                                    <span>No. Tiket:</span>
+                                    <span class="tolak-id-chip" id="rejectTicketChip">-</span>
+                                </span>
+                            </div>
+                            <p id="rejectDescription" class="tolak-archive-note">
+                                <i class="fa fa-circle-info mt-1"></i>
+                                <span>Laporan yang ditolak tetap tersimpan dalam arsip untuk jejak audit layanan Dinsos.</span>
+                            </p>
+                        </div>
+                        <div class="tolak-form-card">
+                            <label class="tolak-field-label" for="rejectReasonInput">
+                                <span>Alasan Penolakan</span>
+                                <span class="tolak-badge-required">Wajib diisi</span>
+                            </label>
+                            <textarea id="rejectReasonInput" name="alasan_penolakan" class="form-control" rows="4" required maxlength="1000"
+                                placeholder="Contoh: Laporan tidak sesuai dengan kewenangan layanan Dinsos atau data belum lengkap."></textarea>
+                            <small class="tolak-field-hint">Maksimal 1.000 karakter. Alasan akan dicatat pada status laporan.</small>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light btn-pill" data-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-danger btn-pill">Tolak Laporan</button>
+                        <button type="submit" class="btn btn-danger btn-pill">
+                            <i class="fa fa-ban"></i> Tolak Laporan
+                        </button>
                     </div>
                 </form>
             </div>
@@ -295,58 +343,8 @@
 
 @push('styles')
     <style>
-        /* Gaya modal ditulis per-id karena tema global memakai .modal-header
-           berlatar gelap dan .modal-title berwarna #EEEEEE, sehingga judul dan
-           tombol tutupnya tidak terbaca. */
         #rejectModal {
             z-index: 1060;
-        }
-
-        #rejectModal .modal-content {
-            border: 0;
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 24px 48px rgba(16, 24, 40, .18);
-        }
-
-        #rejectModal .modal-header {
-            background: var(--i-primary, #b45309);
-            border: 0;
-            padding: 18px 22px;
-        }
-
-        #rejectModal .modal-title {
-            color: #fff;
-            font-size: 1.05rem;
-            font-weight: 700;
-        }
-
-        #rejectModal .modal-header .close {
-            margin: 0;
-            padding: 0;
-            color: #fff;
-            opacity: .85;
-            text-shadow: none;
-            font-size: 1.6rem;
-            line-height: 1;
-        }
-
-        #rejectModal .modal-header .close:hover {
-            color: #fff;
-            opacity: 1;
-        }
-
-        #rejectModal .modal-body {
-            padding: 20px 22px;
-            max-height: none;
-            overflow-y: visible;
-        }
-
-        #rejectModal .modal-footer {
-            border: 0;
-            padding: 0 22px 20px;
-            flex-direction: row;
-            gap: 8px;
         }
     </style>
 @endpush
@@ -392,11 +390,13 @@
 
                     var modalEl = ambilModal();
                     var form = document.getElementById('rejectForm');
-                    var description = document.getElementById('rejectDescription');
-                    if (!modalEl || !form || !description) return;
+                    var ticketChip = document.getElementById('rejectTicketChip');
+                    if (!modalEl || !form) return;
 
                     form.action = button.dataset.action;
-                    description.textContent = 'Tambahkan alasan penolakan untuk tiket ' + button.dataset.ticket + '.';
+                    if (ticketChip) {
+                        ticketChip.textContent = button.dataset.ticket || '-';
+                    }
 
                     // Dibuka manual supaya tidak bergantung pada data-api tema.
                     var $modal = window.jQuery ? window.jQuery(modalEl) : null;
