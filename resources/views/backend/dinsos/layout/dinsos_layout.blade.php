@@ -167,7 +167,11 @@
             const profileToggle = document.getElementById('profileToggle');
             const profileDropdown = document.getElementById('profileDropdown');
 
-            hamburger?.addEventListener('click', function () {
+            const notifToggle = document.getElementById('notifToggle');
+            const notifPanel = document.getElementById('notifPanel');
+
+            hamburger?.addEventListener('click', function (event) {
+                event.stopPropagation();
                 if (window.innerWidth > 900) {
                     app.classList.toggle('sidebar-collapsed');
                 } else {
@@ -193,14 +197,26 @@
                 togglePanel(notifPanel);
             });
 
-            profileToggle?.addEventListener('click', function (event) {                event.stopPropagation();
+            profileToggle?.addEventListener('click', function (event) {
+                event.stopPropagation();
                 togglePanel(profileDropdown);
             });
 
-            document.addEventListener('click', function () {
+            document.addEventListener('click', function (event) {
                 document.querySelectorAll('.dinsos-notif-panel, .dinsos-dropdown').forEach(function (item) {
                     item.classList.remove('is-open');
                 });
+                if (window.innerWidth <= 900 && app && app.classList.contains('sidebar-open')) {
+                    if (sidebar && !sidebar.contains(event.target) && (!hamburger || !hamburger.contains(event.target))) {
+                        app.classList.remove('sidebar-open');
+                    }
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && app) {
+                    app.classList.remove('sidebar-open');
+                }
             });
 
             document.querySelectorAll('.dinsos-modal').forEach(function (modal) {
