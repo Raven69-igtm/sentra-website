@@ -17,7 +17,7 @@
         ])
 
         {{-- FILTER: pencarian teks + layanan + status (server-side) --}}
-        <div class="filter-bar">
+        <div class="filter-bar" data-reveal style="--d:0ms">
             <form method="GET" action="{{ route('dinsos.laporan_cepat') }}" data-livewire-navigate>
                 <div class="filter-grid">
                     <div class="filter-field" style="flex: 2 1 260px;">
@@ -65,7 +65,7 @@
         </div>
 
         {{-- Area live: filter & pagination menukar bagian ini saja --}}
-        <div class="card" data-live-region="dinsos-laporan-cepat">
+        <div class="card" data-live-region="dinsos-laporan-cepat" data-reveal style="--d:80ms">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
                 <div>
                     <h4 class="card-title mb-1">Daftar Laporan Cepat</h4>
@@ -87,7 +87,7 @@
                                 <th>Kronologi</th>
                                 <th>Status</th>
                                 <th>Tanggal Masuk</th>
-                                <th>Aksi</th>
+                                <th class="col-aksi">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -109,9 +109,9 @@
                                 @endphp
                                 <tr>
                                     <td class="text-muted">{{ $laporan->firstItem() + $index }}</td>
-                                    <td>
+                                    <td class="col-ticket">
                                         <a href="{{ route('dinsos.laporan_cepat.show', $item->id_laporan) }}"
-                                            wire:navigate class="fw-semibold">
+                                            wire:navigate>
                                             {{ $item->id_laporan }}
                                         </a>
                                     </td>
@@ -128,12 +128,17 @@
                                     <td>
                                         @include('backend.components.status-pill', ['status' => $item->status])
                                     </td>
-                                    <td class="text-muted">
+                                    <td class="text-muted col-tanggal">
                                         <div>{{ optional($masuk)->format('d-m-Y') ?? '-' }}</div>
                                         <small>{{ optional($masuk)->format('H:i') ?? '-' }} WIB</small>
                                     </td>
-                                    <td>
-                                        <div class="action-group">
+                                    <td class="col-aksi">
+                                        <div class="action-group action-group-nowrap">
+                                            <a href="{{ route('dinsos.laporan_cepat.show', $item->id_laporan) }}"
+                                                wire:navigate class="btn-action-icon" title="Lihat Detail"
+                                                aria-label="Lihat Detail">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
                                             <a href="{{ route('dinsos.laporan_cepat.show', $item->id_laporan) }}"
                                                 wire:navigate class="btn btn-instansi-soft btn-sm btn-pill">Detail</a>
                                         </div>
