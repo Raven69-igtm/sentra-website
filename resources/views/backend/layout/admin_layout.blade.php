@@ -15,10 +15,10 @@
     @endif
     {{-- Font Awesome 6 (ikon sidebar, topbar & aksi) --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    {{-- Google Font: Plus Jakarta Sans --}}
+    {{-- Google Fonts: Inter (UI dashboard modern, angka tabular bersih) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     {{-- Tema dasar Dlab/oripio (shell lama, ditimpa oleh instansi.css) --}}
     <link href="{{ asset('admin/assets_2/css/style.css') }}" rel="stylesheet">
@@ -79,6 +79,7 @@
     <div id="main-wrapper">
         @include('backend.components.navbar')
         @include('backend.components.sidebar')
+        <div class="sidebar-backdrop" id="instansiSidebarBackdrop" aria-hidden="true"></div>
 
         <div class="content-body">
             @yield('admin')
@@ -105,6 +106,7 @@
 
     <!-- 4. SweetAlert2 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.7.3/sweetalert2.all.min.js" data-navigate-once></script>
+    @include('backend.components.style-confirm')
 
     <!-- 5. Custom Scripts dari @stack('scripts') — sengaja TIDAK ditandai:
          skrip halaman harus jalan ulang setiap halaman baru dipasang. -->
@@ -212,34 +214,99 @@
             'use strict';
 
             // ============ SIDEBAR: NORMALISASI & IKON HAMBURGER ============
-            // Ikon X hanya untuk drawer mobile (menandakan "tutup").
-            // Di desktop sidebar mengecil menjadi rail, jadi ikon tetap
-            // hamburger agar tidak terbaca sebagai tombol tutup.
+            // Pada < 992px (HP & iPad Portrait), status drawer disimpan HANYA di
+            // body.instansi-drawer-open (terpisah penuh dari #main-wrapper.menu-toggle
+            // milik Quixnav agar custom.min.js / style.css tidak pernah bentrok).
+            // Pada >= 992px (iPad Landscape & Desktop), tombol hamburger tetap
+            // men-toggle rail ikon lewat #main-wrapper.menu-toggle.
+            function isDrawerViewport() {
+                return window.innerWidth < 992;
+            }
+
+            function unbindThemeNavControl() {
+                if (window.jQuery) {
+                    try {
+                        window.jQuery('.nav-control').off('click');
+                    } catch (e) {}
+                }
+            }
+
             function syncHamburger() {
+                var isDrawer = isDrawerViewport();
+                var drawerOpen = isDrawer && !!document.body && document.body.classList.contains('instansi-drawer-open');
                 var wrapper = document.getElementById('main-wrapper');
-                var isDrawer = window.innerWidth < 992;
-                var opened = !!wrapper && wrapper.classList.contains('menu-toggle');
+
+                if (isDrawer && wrapper) {
+                    wrapper.classList.remove('menu-toggle');
+                }
+                if (!isDrawer && document.body) {
+                    document.body.classList.remove('instansi-drawer-open');
+                }
 
                 document.querySelectorAll('.hamburger').forEach(function(el) {
-                    el.classList.toggle('is-active', isDrawer && opened);
+                    el.classList.toggle('is-active', drawerOpen);
                 });
+
+                document.querySelectorAll('.nav-control').forEach(function(btn) {
+                    var expanded = isDrawer ? drawerOpen : !(wrapper && wrapper.classList.contains('menu-toggle'));
+                    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                });
+            }
+
+            function closeMobileDrawer() {
+                var wrapper = document.getElementById('main-wrapper');
+                if (document.body) {
+                    document.body.classList.remove('instansi-drawer-open');
+                }
+                if (isDrawerViewport() && wrapper) {
+                    wrapper.classList.remove('menu-toggle');
+                }
+                syncHamburger();
+            }
+
+            function toggleSidebar() {
+                var wrapper = document.getElementById('main-wrapper');
+                if (!wrapper) return;
+
+                if (isDrawerViewport()) {
+                    wrapper.classList.remove('menu-toggle');
+                    if (document.body) {
+                        document.body.classList.toggle('instansi-drawer-open');
+                    }
+                } else {
+                    if (document.body) {
+                        document.body.classList.remove('instansi-drawer-open');
+                    }
+                    wrapper.classList.toggle('menu-toggle');
+                }
+                syncHamburger();
             }
 
             // quixnav.min.js memaksa data-sidebar-style="mini" pada 768–1199px.
             // Gaya "mini" itu menyembunyikan teks menu, sedangkan geometri
-            // sidebar instansi hanya punya dua keadaan: penuh 260px (teks tampil)
+            // sidebar instansi hanya punya dua keadaan: penuh (teks tampil)
             // atau rail manual lewat #main-wrapper.menu-toggle.
             //  • < 992px  → "overlay": drawer, teks tetap tampil
-            //  • 992–1199 → "full": sidebar penuh 260px + teks
+            //  • 992–1199 → "full": sidebar penuh + teks
+            var lastIsDrawer = isDrawerViewport();
             function normalizeSidebarStyle() {
                 var width = window.innerWidth;
                 var body = document.body;
                 if (!body) return;
 
-                var desired = width < 992 ? 'overlay' : (width < 1200 ? 'full' : null);
+                var isDrawer = width < 992;
+                if (isDrawer !== lastIsDrawer) {
+                    var wrapper = document.getElementById('main-wrapper');
+                    if (wrapper) wrapper.classList.remove('menu-toggle');
+                    body.classList.remove('instansi-drawer-open');
+                    lastIsDrawer = isDrawer;
+                }
+
+                var desired = isDrawer ? 'overlay' : (width < 1200 ? 'full' : null);
                 if (desired && body.getAttribute('data-sidebar-style') !== desired) {
                     body.setAttribute('data-sidebar-style', desired);
                 }
+                unbindThemeNavControl();
                 syncHamburger();
             }
 
@@ -296,14 +363,14 @@
 
                 // Di layar kecil sidebar adalah drawer: tutup setelah pindah
                 // halaman agar konten tidak tertutup saat halaman baru dimuat.
-                if (window.innerWidth < 992 && wrapperEl) {
-                    wrapperEl.classList.remove('menu-toggle');
-                }
-
+                closeMobileDrawer();
                 normalizeSidebarStyle();
             }
 
-            document.addEventListener('livewire:navigating', markNavigated);
+            document.addEventListener('livewire:navigating', function() {
+                closeMobileDrawer();
+                markNavigated();
+            });
 
             document.addEventListener('livewire:navigated', function() {
                 markNavigated();
@@ -553,34 +620,59 @@
             });
 
             // ============ TOGGLE SIDEBAR ============
-            // custom.min.js sudah memasang handler sendiri pada .nav-control.
-            // Agar satu klik tidak men-toggle dua kali (sidebar jadi tidak bisa
-            // ditutup), hanya listener fase-capture di document yang menentukan,
-            // lalu propagasi dihentikan sebelum handler tema berjalan.
+            // Listener fase-capture tunggal di document menangani:
+            //  1. Tombol X di dalam drawer (.sidebar-mobile-close) → tutup
+            //  2. Area gelap di luar drawer (.sidebar-backdrop) → tutup
+            //  3. Tombol hamburger di topbar (.nav-control) → buka/tutup
+            //  4. Klik tautan menu nyata di dalam .quixnav pada layar kecil → tutup
             document.addEventListener('click', function(event) {
                 if (!event.target || typeof event.target.closest !== 'function') return;
 
+                if (event.target.closest('.sidebar-mobile-close') || event.target.closest('.sidebar-backdrop')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                    closeMobileDrawer();
+                    return;
+                }
+
                 var control = event.target.closest('.nav-control');
-                if (!control) return;
+                if (control) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                    toggleSidebar();
+                    return;
+                }
 
-                var wrapper = document.getElementById('main-wrapper');
-                if (!wrapper) return;
-
-                event.preventDefault();
-                event.stopPropagation();
-
-                wrapper.classList.toggle('menu-toggle');
-                syncHamburger();
+                if (isDrawerViewport() && document.body && document.body.classList.contains('instansi-drawer-open')) {
+                    var navLink = event.target.closest('.quixnav a[href]');
+                    if (navLink && !navLink.classList.contains('has-arrow')) {
+                        var href = (navLink.getAttribute('href') || '').trim();
+                        if (href && href !== '#' && href.indexOf('javascript:') !== 0) {
+                            closeMobileDrawer();
+                        }
+                    }
+                }
             }, true);
 
-            // Di layar kecil sidebar adalah drawer: tutup pada load pertama.
-            if (window.innerWidth < 992) {
-                var wrapperAwal = document.getElementById('main-wrapper');
-                if (wrapperAwal) wrapperAwal.classList.remove('menu-toggle');
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    closeMobileDrawer();
+                }
+            });
+
+            // Di layar kecil sidebar adalah drawer: selalu tertutup pada load pertama.
+            closeMobileDrawer();
+
+            function scheduleNormalizeSidebar() {
+                normalizeSidebarStyle();
+                setTimeout(normalizeSidebarStyle, 0);
             }
 
-            normalizeSidebarStyle();
-            window.addEventListener('resize', normalizeSidebarStyle, {
+            scheduleNormalizeSidebar();
+            window.addEventListener('load', scheduleNormalizeSidebar);
+            window.addEventListener('resize', scheduleNormalizeSidebar, {
                 passive: true
             });
         })();
