@@ -226,8 +226,8 @@
                                         <div class="detail-item mb-0">
                                             <span class="detail-label">Koordinat</span>
                                             @if (!is_null($pj->latitude) && !is_null($pj->longitude))
-                                                <div class="detail-value">
-                                                    <span class="me-3">{{ $pj->latitude }}, {{ $pj->longitude }}</span>
+                                                <div class="detail-value d-flex flex-wrap align-items-center" style="gap: 8px 12px;">
+                                                    <span>{{ $pj->latitude }}, {{ $pj->longitude }}</span>
                                                     <a href="https://www.google.com/maps?q={{ $pj->latitude }},{{ $pj->longitude }}"
                                                         target="_blank" rel="noopener"
                                                         class="btn btn-instansi-soft btn-pill btn-sm">
@@ -626,7 +626,12 @@
                             <div class="action-stack">
                                 @if (in_array($laporan->status, ['dikirim', 'diterima'], true))
                                     <form method="POST"
-                                        action="{{ route('dinsos.laporan.verifikasi', $laporan->id_laporan) }}">
+                                        action="{{ route('dinsos.laporan.verifikasi', $laporan->id_laporan) }}"
+                                        data-confirm
+                                        data-confirm-title="Verifikasi Laporan?"
+                                        data-confirm-text="Laporan {{ $laporan->id_laporan }} akan diverifikasi dan dilanjutkan ke tahap penanganan."
+                                        data-confirm-btn="Ya, Verifikasi"
+                                        data-confirm-variant="primary">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-instansi-primary btn-pill">
@@ -637,7 +642,12 @@
 
                                 @if (in_array($laporan->status, ['dikirim', 'diterima', 'diproses'], true))
                                     <form method="POST"
-                                        action="{{ route('dinsos.laporan.proses', $laporan->id_laporan) }}">
+                                        action="{{ route('dinsos.laporan.proses', $laporan->id_laporan) }}"
+                                        data-confirm
+                                        data-confirm-title="Tandai Sedang Diproses?"
+                                        data-confirm-text="Status laporan {{ $laporan->id_laporan }} akan diperbarui menjadi sedang diproses."
+                                        data-confirm-btn="Ya, Tandai Diproses"
+                                        data-confirm-variant="primary">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-instansi-soft btn-pill">
@@ -648,7 +658,12 @@
 
                                 @if ($laporan->status === 'diproses')
                                     <form method="POST"
-                                        action="{{ route('dinsos.laporan.selesai', $laporan->id_laporan) }}">
+                                        action="{{ route('dinsos.laporan.selesai', $laporan->id_laporan) }}"
+                                        data-confirm
+                                        data-confirm-title="Selesaikan Laporan?"
+                                        data-confirm-text="Laporan {{ $laporan->id_laporan }} akan ditandai selesai dan dipindahkan ke arsip."
+                                        data-confirm-btn="Ya, Selesaikan"
+                                        data-confirm-variant="primary">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-hijau btn-pill">
