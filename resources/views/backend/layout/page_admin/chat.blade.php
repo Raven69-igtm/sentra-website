@@ -76,7 +76,7 @@
 
         {{-- Klik percakapan dirender instan dari cache di browser. Area live
              hanya dipakai untuk menyegarkan daftar saat ada pengirim baru. --}}
-        <div class="chat-shell">
+        <div class="chat-shell {{ !empty($openOnMobile) ? 'is-chat-open' : '' }}" id="chat-shell">
             {{-- DAFTAR PERCAKAPAN --}}
             <div class="card chat-list mb-0" data-live-region="ppa-chat-list">
                 <div class="card-header">
@@ -122,11 +122,15 @@
                  hanya mengubah isinya dari cache di browser (instan). --}}
             <div class="card chat-panel mb-0" id="chat-panel">
                 <div class="card-header chat-head @if (!isset($activeUser)) d-none @endif" id="chat-head">
+                    <button type="button" class="btn btn-light btn-sm chat-back-btn d-md-none" id="chat-back-btn"
+                        aria-label="Kembali ke daftar percakapan" title="Kembali">
+                        <i class="fa fa-arrow-left"></i>
+                    </button>
                     <span class="chat-avatar chat-avatar-sm" id="chat-head-avatar">
                         {{ isset($activeUser) ? strtoupper(substr($activeUser->nama, 0, 1)) : '' }}
                     </span>
-                    <div>
-                        <h4 class="card-title mb-0" id="chat-head-name">{{ $activeUser->nama ?? '' }}</h4>
+                    <div class="min-w-0">
+                        <h4 class="card-title mb-0 text-truncate" id="chat-head-name">{{ $activeUser->nama ?? '' }}</h4>
                         <p class="mb-0 text-muted" style="font-size: .78rem;">Percakapan konsultasi</p>
                     </div>
                 </div>
@@ -159,15 +163,6 @@
                                 </div>
                             @endforelse
                         @endif
-                    </div>
-
-                    <div class="chat-window d-flex align-items-center justify-content-center @if (isset($activeUser)) d-none @endif"
-                        id="chat-placeholder">
-                        <div class="empty-state">
-                            <div class="empty-icon"><i class="fa fa-comments"></i></div>
-                            <h5 class="mb-1">Pilih percakapan</h5>
-                            <p class="mb-0">Pilih pengguna dari daftar untuk memulai chat.</p>
-                        </div>
                     </div>
 
                     <div id="chat-reply-preview" class="chat-reply-preview d-none">
@@ -478,8 +473,8 @@
                 $('#chat-input').val('');
                 setReply(null, '');
                 $('#chat-form').removeClass('d-none');
-                $('#chat-placeholder').addClass('d-none');
                 $('#chat-messages').removeClass('d-none');
+                $('#chat-shell').addClass('is-chat-open');
 
                 renderMessages(chatCache[key] || []);
             }
@@ -532,6 +527,12 @@
 
                 refreshConversation(userId);
             }
+
+            // Klik tombol kembali di mobile → tutup jendela chat dan tampilkan daftar
+            $(document).off('click.sentraChatBack').on('click.sentraChatBack', '#chat-back-btn', function(e) {
+                e.preventDefault();
+                $('#chat-shell').removeClass('is-chat-open');
+            });
 
             // Klik percakapan → instan (tanpa reload / tanpa soft navigation).
             $(document).off('click.sentraChatItem').on('click.sentraChatItem', '.chat-item[data-user-id]', function(e) {
@@ -701,24 +702,42 @@
                         },
                         error: function(xhr) {
                             if (xhr.status === 401 || xhr.status === 419) {
-                                alert('Sesi login Anda sudah berakhir. Halaman akan dimuat ulang, silakan login kembali lalu kirim pesan.');
-                                window.location.reload();
+                                window.sentraAlert({
+                                    title: 'Sesi Login Berakhir',
+                                    text: 'Sesi login Anda sudah berakhir. Halaman akan dimuat ulang agar Anda dapat masuk kembali.',
+                                    variant: 'warning',
+                                    confirmText: 'Muat Ulang'
+                                }).then(function () {
+                                    window.location.reload();
+                                });
                                 return;
                             }
 
                             var serverMessage = xhr.responseJSON && xhr.responseJSON.message;
 
                             if (xhr.status === 403) {
-                                alert(serverMessage || 'Layanan konsultasi chat sedang dinonaktifkan.');
+                                window.sentraAlert({
+                                    title: 'Layanan Tidak Aktif',
+                                    text: serverMessage || 'Layanan konsultasi chat sedang dinonaktifkan.',
+                                    variant: 'warning'
+                                });
                                 return;
                             }
 
                             if (xhr.status === 422) {
-                                alert(serverMessage || 'Pesan tidak valid.');
+                                window.sentraAlert({
+                                    title: 'Pesan Tidak Valid',
+                                    text: serverMessage || 'Periksa kembali isi pesan Anda.',
+                                    variant: 'warning'
+                                });
                                 return;
                             }
 
-                            alert('Gagal mengirim pesan');
+                            window.sentraAlert({
+                                title: 'Gagal Mengirim Pesan',
+                                text: 'Terjadi gangguan saat mengirim pesan. Silakan coba beberapa saat lagi.',
+                                variant: 'danger'
+                            });
                         },
                         complete: function() {
                             input.prop('disabled', false).focus();
