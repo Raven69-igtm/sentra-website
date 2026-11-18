@@ -70,6 +70,14 @@
                                         </span>
                                     </div>
                                 </div>
+                                @if ($laporan->status === 'ditolak' && ! empty($laporan->alasan_penolakan))
+                                    <div class="col-12 mt-2">
+                                        <div class="alert alert-danger mb-0" style="border-radius: 10px;">
+                                            <strong class="d-block mb-1"><i class="fas fa-ban mr-1"></i> Alasan Penolakan</strong>
+                                            <div style="white-space: pre-line;">{{ $laporan->alasan_penolakan }}</div>
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
@@ -358,6 +366,111 @@
                                 </div>
                             </div>
                         </div>
+
+                        {{-- RIWAYAT RUJUKAN --}}
+                        @if ($laporan->rujukan && $laporan->rujukan->count() > 0)
+                            <div class="form-section">
+                                <h5 class="form-section-title">Riwayat Rujukan ({{ $laporan->rujukan->count() }})</h5>
+                                @foreach ($laporan->rujukan as $idx => $rujukan)
+                                    <h6 class="anak-block-title">Rujukan ke-{{ $laporan->rujukan->count() - $idx }}</h6>
+                                    <div class="row mb-4 anak-block">
+                                        <div class="col-md-6">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Instansi Tujuan</span>
+                                                <span class="detail-value">{{ $rujukan->instansi_tujuan }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Jenis Layanan</span>
+                                                <span class="detail-value">{{ $rujukan->jenis_layanan }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Waktu Rujukan</span>
+                                                <span class="detail-value">{{ optional($rujukan->dirujuk_at)->format('d-m-Y H:i') ?: '-' }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Nomor Surat</span>
+                                                <span class="detail-value">{{ $rujukan->nomor_surat ?: '-' }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Dirujuk Oleh</span>
+                                                <span class="detail-value">{{ $rujukan->nama_petugas ?: '-' }}</span>
+                                            </div>
+                                        </div>
+                                        @if ($rujukan->ringkasan_rujukan)
+                                            <div class="col-12">
+                                                <div class="detail-item">
+                                                    <span class="detail-label">Ringkasan Kasus (Surat Rujukan)</span>
+                                                    <div class="detail-text">{!! nl2br(e($rujukan->ringkasan_rujukan)) !!}</div>
+                                                </div>
+                                            </div>
+                                        @endif
+                                        @if ($rujukan->catatan_petugas)
+                                            <div class="col-12">
+                                                <div class="detail-item">
+                                                    <span class="detail-label">Catatan Internal Petugas</span>
+                                                    <div class="detail-text">{!! nl2br(e($rujukan->catatan_petugas)) !!}</div>
+                                                </div>
+                                            </div>
+                                        @endif
+                                        @if ($rujukan->pesan_pelapor)
+                                            <div class="col-12">
+                                                <div class="detail-item mb-0">
+                                                    <span class="detail-label">Pesan untuk Pelapor</span>
+                                                    <div class="detail-text">{!! nl2br(e($rujukan->pesan_pelapor)) !!}</div>
+                                                </div>
+                                            </div>
+                                        @endif
+                                        @unless (Auth::user()->isAdminDinsos())
+                                            <div class="col-12 mt-3 pt-2" style="border-top: 1px dashed #cbd5e1;">
+                                                <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
+                                                    <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                                        <a href="{{ route('laporan.rujukan.surat', [$laporan->id_laporan, $rujukan->id]) }}"
+                                                            target="_blank" rel="noopener"
+                                                            class="btn btn-instansi-primary btn-pill btn-sm">
+                                                            <i class="fas fa-print mr-1"></i> Cetak / PDF Surat Rujukan
+                                                        </a>
+                                                        @if ($rujukan->hasBukti())
+                                                            <a href="{{ route('laporan.rujukan.bukti.show', [$laporan->id_laporan, $rujukan->id]) }}"
+                                                                target="_blank" rel="noopener"
+                                                                class="btn btn-hijau btn-pill btn-sm"
+                                                                title="{{ $rujukan->bukti_nama_asli }}">
+                                                                <i class="fas fa-paperclip mr-1"></i> Lihat Bukti
+                                                            </a>
+                                                            <small class="text-muted">
+                                                                {{ \Illuminate\Support\Str::limit($rujukan->bukti_nama_asli ?: 'Bukti tersimpan', 30) }}
+                                                            </small>
+                                                        @else
+                                                            <small class="text-muted">Belum ada lampiran bukti</small>
+                                                        @endif
+                                                    </div>
+
+                                                    <form action="{{ route('laporan.rujukan.bukti.upload', [$laporan->id_laporan, $rujukan->id]) }}"
+                                                        method="POST" enctype="multipart/form-data"
+                                                        class="d-inline-flex align-items-center mb-0">
+                                                        @csrf
+                                                        <input type="file" name="file_bukti" accept=".pdf,.jpg,.jpeg,.png"
+                                                            class="d-none" id="buktiInputPage-{{ $rujukan->id }}"
+                                                            onchange="if (this.files.length) this.form.submit();">
+                                                        <label for="buktiInputPage-{{ $rujukan->id }}"
+                                                            class="btn btn-instansi-soft btn-pill btn-sm mb-0" style="cursor: pointer;">
+                                                            <i class="fas fa-upload mr-1"></i> {{ $rujukan->hasBukti() ? 'Ganti Bukti' : 'Unggah Bukti' }}
+                                                        </label>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        @endunless
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
