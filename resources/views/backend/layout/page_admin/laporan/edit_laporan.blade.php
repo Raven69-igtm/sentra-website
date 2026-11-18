@@ -642,7 +642,11 @@
         function tambahAnak() {
             // Validasi jumlah maksimum anak
             if (indexAnak >= MAX_ANAK) {
-                alert('Maksimal ' + MAX_ANAK + ' anak yang dapat ditambahkan!');
+                window.sentraAlert({
+                    title: 'Batas Maksimum Tercapai',
+                    text: 'Maksimal ' + MAX_ANAK + ' anak yang dapat ditambahkan.',
+                    variant: 'warning'
+                });
                 return;
             }
 
@@ -651,8 +655,13 @@
             const namaInput = document.querySelector('input[name="penerima[nama]"]');
 
             if ((nikInput.value.trim() === '') && (namaInput.value.trim() === '')) {
-                alert('Silakan isi data Penerima Manfaat terlebih dahulu!');
-                namaInput.focus();
+                window.sentraAlert({
+                    title: 'Data Belum Lengkap',
+                    text: 'Silakan isi data Penerima Manfaat terlebih dahulu sebelum menambahkan anak.',
+                    variant: 'warning'
+                }).then(function () {
+                    namaInput.focus();
+                });
                 return;
             }
 
@@ -668,12 +677,21 @@
 
         // Fungsi hapus form anak
         function hapusFormIni(button) {
-            const confirmHapus = confirm('Apakah Anda yakin ingin menghapus data anak ini?');
-            if (confirmHapus) {
-                button.closest('.row.mb-4').previousElementSibling.remove(); // Hapus header h6
-                button.closest('.row.mb-4').remove(); // Hapus form
-                renumberAnakLabels(); // Panggil fungsi untuk menomori ulang label anak
-            }
+            window.sentraConfirm({
+                title: 'Hapus Data Anak?',
+                text: 'Baris data anak yang sedang diisi ini akan dihapus dari formulir.',
+                variant: 'danger',
+                icon: 'fa-trash-can',
+                confirmText: 'Ya, Hapus',
+                cancelText: 'Batal'
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    var row = button.closest('.row.mb-4');
+                    if (row && row.previousElementSibling) row.previousElementSibling.remove();
+                    if (row) row.remove();
+                    renumberAnakLabels();
+                }
+            });
         }
 
         // Fungsi untuk menomori ulang label anak setelah penghapusan
@@ -689,8 +707,13 @@
             const anakInputs = document.querySelectorAll('#anak-wrapper input[required], #anak-wrapper select[required]');
             for (let input of anakInputs) {
                 if (!input.checkValidity()) {
-                    alert('Nama anak wajib diisi!');
-                    input.focus();
+                    window.sentraAlert({
+                        title: 'Data Anak Belum Lengkap',
+                        text: 'Nama anak wajib diisi sebelum menyimpan perubahan.',
+                        variant: 'warning'
+                    }).then(function () {
+                        input.focus();
+                    });
                     return false;
                 }
             }
