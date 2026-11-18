@@ -69,8 +69,8 @@
                                 <input type="date" id="exportEndDate" name="end_date" class="form-control">
                             </div>
                             <div class="filter-field" style="flex: 0 0 auto;">
-                                <label>&nbsp;</label>
-                                <button type="submit" class="btn btn-hijau btn-pill">
+                                <label class="d-none d-sm-block">&nbsp;</label>
+                                <button type="submit" class="btn btn-hijau btn-pill w-100">
                                     <i class="fa fa-file-excel me-2"></i> Export Excel
                                 </button>
                             </div>
@@ -98,6 +98,9 @@
                                 <th>ID Laporan</th>
                                 <th>Kategori</th>
                                 <th>Status</th>
+                                @unless (Auth::user()->isAdminDinsos())
+                                    <th>Riwayat Rujukan</th>
+                                @endunless
                                 <th>Tanggal</th>
                                 <th>NIK Pelapor</th>
                                 <th>Nama Pelapor</th>
@@ -114,6 +117,15 @@
                                     <td class="fw-semibold">{{ $p->id_laporan }}</td>
                                     <td>{{ $p->kategori }}</td>
                                     <td>@include('backend.components.status-pill', ['status' => $p->status])</td>
+                                    @unless (Auth::user()->isAdminDinsos())
+                                        <td>
+                                            @if ($p->rujukan && $p->rujukan->count() > 0)
+                                                {{ $p->rujukan->pluck('instansi_tujuan')->implode(', ') }}
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
+                                    @endunless
                                     <td class="text-muted">{{ optional($p->created_at)->format('d-m-Y H:i') }}</td>
 
                                     <td>{{ $p->detail_pelapor->nik ?? '-' }}</td>
@@ -131,7 +143,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11">
+                                    <td colspan="{{ Auth::user()->isAdminDinsos() ? 11 : 12 }}">
                                         <div class="empty-state">
                                             <div class="empty-icon"><i class="fa fa-folder-open"></i></div>
                                             <p class="mb-0">Belum ada data rekapan.</p>
@@ -222,7 +234,11 @@
 
                     if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
                         e.preventDefault();
-                        alert('Tanggal akhir harus lebih besar atau sama dengan tanggal awal!');
+                        window.sentraAlert({
+                            title: 'Rentang Tanggal Tidak Valid',
+                            text: 'Tanggal akhir harus lebih besar atau sama dengan tanggal awal.',
+                            variant: 'warning'
+                        });
                     }
                 });
             }
