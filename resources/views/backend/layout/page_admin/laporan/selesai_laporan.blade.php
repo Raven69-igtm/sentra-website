@@ -4,8 +4,8 @@
         @include('backend.components.alerts')
 
         @include('backend.components.page-header', [
-            'title' => 'Laporan Selesai',
-            'subtitle' => 'Arsip laporan yang telah selesai ditangani',
+            'title' => 'Arsip Laporan',
+            'subtitle' => 'Arsip permanen laporan yang telah selesai ditangani atau ditolak',
             'icon' => 'fa-circle-check',
         ])
 
@@ -13,10 +13,18 @@
         <div class="filter-bar mb-4">
             <form method="GET" action="{{ route('selesai') }}" data-livewire-navigate data-live-debounce="300">
                 <div class="filter-grid">
-                    <div class="filter-field" style="flex: 2 1 280px;">
+                    <div class="filter-field" style="flex: 2 1 260px;">
                         <label for="searchNama">Cari Pelapor / No. Tiket</label>
                         <input type="text" id="searchNama" name="search" value="{{ request('search') }}"
                             class="form-control" placeholder="Cari nama pelapor atau nomor tiket...">
+                    </div>
+                    <div class="filter-field">
+                        <label for="filterStatusArsip">Status Arsip</label>
+                        <select id="filterStatusArsip" name="status" class="form-control">
+                            <option value="selesai" {{ ($statusFilter ?? 'selesai') === 'selesai' ? 'selected' : '' }}>Selesai</option>
+                            <option value="ditolak" {{ ($statusFilter ?? 'selesai') === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
+                            <option value="semua" {{ ($statusFilter ?? 'selesai') === 'semua' ? 'selected' : '' }}>Semua Arsip</option>
+                        </select>
                     </div>
                     <div class="filter-field">
                         <label for="filterKategori">Kategori</label>
@@ -33,7 +41,7 @@
                              setelah filter parsial tanpa reload. --}}
                         <div class="filter-actions" data-live-region="ppa-laporan-selesai-actions"
                             style="flex-wrap: wrap; justify-content: flex-end;">
-                            @if (request()->hasAny(['search', 'kategori']))
+                            @if (request()->hasAny(['search', 'kategori']) || ($statusFilter ?? 'selesai') !== 'selesai')
                                 <a href="{{ route('selesai') }}" data-live-reset class="btn btn-light btn-pill"
                                     style="white-space: nowrap;">Reset</a>
                             @endif
@@ -45,7 +53,7 @@
 
         {{-- Area live: filter menukar bagian ini saja (tanpa reload) --}}
         <div class="card" data-live-region="ppa-laporan-selesai">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
                 <h4 class="card-title mb-0">Arsip Laporan</h4>
                 <span class="badge badge-primary">{{ $laporan->count() }} laporan</span>
             </div>
@@ -62,41 +70,49 @@
                                 <th>Nama Pelapor</th>
                                 <th>Nama Penerima</th>
                                 <th>Nama Terlapor</th>
-                                <th>Aksi</th>
+                                <th class="col-aksi">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($laporan as $index => $data)
+                                @php
+                                    $rujukanTerakhir = ($data->rujukan && $data->rujukan->count() > 0) ? $data->rujukan->first() : null;
+                                @endphp
                                 <tr>
                                     <th>{{ $index + 1 }}</th>
-                                    <td class="fw-semibold">{{ $data->id_laporan }}</td>
+                                    <td class="col-ticket">{{ $data->id_laporan }}</td>
                                     <td>{{ $data->kategori != 'unset' ? $data->kategori : '-' }}</td>
                                     <td>
                                         @include('backend.components.status-pill', ['status' => $data->status])
+                                        @if ($rujukanTerakhir)
+                                            <div class="mt-1">
+                                                <small class="text-muted d-block" style="font-size: .74rem;">
+                                                    <i class="fas fa-share-square mr-1"></i>Dirujuk ({{ $data->rujukan->count() }})
+                                                </small>
+                                            </div>
+                                        @endif
                                     </td>
-                                    <td>{{ $data->created_at->format('d-m-Y H:i') }}</td>
+                                    <td class="col-tanggal">
+                                        <div>{{ $data->created_at->format('d-m-Y') }}</div>
+                                        <small class="text-muted">{{ $data->created_at->format('H:i') }} WIB</small>
+                                    </td>
                                     <td>{{ $data->detail_pelapor->nama ?? '-' }}</td>
                                     <td>{{ $data->detail_penerima_manfaat->nama ?? '-' }}</td>
                                     <td>{{ $data->detail_terlapor->nama ?? '-' }}</td>
-                                    <td>
-                                        <div class="action-group">
+                                    <td class="col-aksi">
+                                        <div class="action-group action-group-nowrap">
                                             <button type="button" class="btn btn-instansi-soft btn-pill btn-sm"
-                                                title="Preview" onclick="showPreview('{{ $data->id_laporan }}')">
-                                                Preview
+                                                title="Preview Laporan" onclick="showPreview('{{ $data->id_laporan }}')">
+                                                <i class="fas fa-eye"></i> Preview
                                             </button>
-
-                                            @if (Auth::user()->isSuperAdmin())
-                                                <form id="delete-form-{{ $data->id_laporan }}"
-                                                    action="{{ route('laporan.destroy', $data->id_laporan) }}"
-                                                    method="POST" style="display:inline;">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="button" class="btn btn-danger btn-pill btn-sm"
-                                                        title="Hapus"
-                                                        onclick="confirmDelete('{{ $data->id_laporan }}', '{{ $data->detail_pelapor->nama ?? 'Tanpa Nama' }}')">
-                                                        Hapus
-                                                    </button>
-                                                </form>
+                                            @if ($rujukanTerakhir && ! Auth::user()->isAdminDinsos())
+                                                <a href="{{ route('laporan.rujukan.surat', [$data->id_laporan, $rujukanTerakhir->id]) }}"
+                                                    target="_blank" rel="noopener"
+                                                    class="btn btn-action-icon"
+                                                    title="Cetak Surat Rujukan"
+                                                    aria-label="Cetak Surat Rujukan {{ $data->id_laporan }}">
+                                                    <i class="fas fa-print"></i>
+                                                </a>
                                             @endif
                                         </div>
                                     </td>
@@ -144,7 +160,6 @@
     </div>
 @endsection
 @push('scripts')
-    @include('backend.components.style-confirm')
     {{-- JavaScript untuk Modal --}}
     <script>
         // Filter dijalankan server-side lewat live filter, sehingga DataTables
@@ -178,27 +193,6 @@
                     <p>Gagal memuat data laporan. Silakan coba lagi.</p>
                 </div>
             `);
-                }
-            });
-        }
-    </script>
-    <script>
-        function confirmDelete(id, nama = 'data ini') {
-            Swal.fire({
-                title: 'Konfirmasi Hapus',
-                text: `Apakah Anda yakin ingin menghapus laporan ${nama}?`,
-                icon: 'warning',
-                iconColor: '#ff4d4f',
-                showCancelButton: true,
-                confirmButtonColor: '#059652',
-                cancelButtonColor: '#d33',
-                confirmButtonText: 'Ya, Hapus',
-                cancelButtonText: 'Batal',
-                buttonsStyling: true,
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('delete-form-' + id).submit();
                 }
             });
         }
