@@ -48,7 +48,7 @@
 
         {{-- Area live: filter menukar bagian ini saja (tanpa reload) --}}
         <div class="card" data-live-region="ppa-laporan-cepat">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
                 <h4 class="card-title mb-0">Daftar Laporan Cepat</h4>
                 <span class="text-muted" style="font-size: .8rem;">{{ $laporan->count() }} laporan</span>
             </div>
@@ -88,8 +88,8 @@
                                     <th>{{ $index + 1 }}</th>
                                     <td>{{ $data->id_laporan }}</td>
                                     <td>{{ optional($data->detail_pelapor)->nama ?: '-' }}</td>
-                                    <td>{{ $lokasi }}</td>
-                                    <td>{{ \Illuminate\Support\Str::limit(optional($data->detail_kasus)->kronologi, 70) ?: '-' }}
+                                    <td class="cell-wrap">{{ $lokasi }}</td>
+                                    <td class="cell-wrap">{{ \Illuminate\Support\Str::limit(optional($data->detail_kasus)->kronologi, 70) ?: '-' }}
                                     </td>
                                     <td>
                                         @include('backend.components.status-pill', ['status' => $data->status])
