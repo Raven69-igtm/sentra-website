@@ -1,4 +1,20 @@
 <div class="quixnav superadmin-sidebar" style="background: var(--surface) !important; border-right: 1px solid var(--border) !important;">
+    <div class="sidebar-mobile-header">
+        <div class="sidebar-mobile-brand">
+            @if ($appLogo = \App\Models\SystemSetting::get('app_logo'))
+                <img src="{{ asset($appLogo) }}" alt="Logo">
+            @else
+                <img src="{{ asset('admin/assets_2/images/logo_nganjuk.png') }}" alt="Logo Sentra">
+            @endif
+            <div class="sidebar-mobile-brand-text">
+                <strong>{{ \App\Models\SystemSetting::get('app_name', 'SENTRA') }}</strong>
+                <span>Superadmin</span>
+            </div>
+        </div>
+        <button type="button" class="sidebar-mobile-close" aria-label="Tutup menu sidebar" title="Tutup menu">
+            <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+    </div>
     <div class="quixnav-scroll sidebar-nav">
         <ul class="metismenu" id="menu">
             {{-- SEKSI 1: HOME --}}
@@ -33,7 +49,7 @@
                         $akunCount = \App\Models\Akun::count();
                     @endphp
                     @if ($akunCount > 0)
-                        <span class="badge bg-light text-muted rounded-pill px-2 py-1">{{ $akunCount }}</span>
+                        <span class="badge sa-nav-count">{{ $akunCount }}</span>
                     @endif
                 </a>
             </li>
@@ -68,7 +84,7 @@
                         $aktivitasCount = \App\Models\ActivityLog::count();
                     @endphp
                     @if ($aktivitasCount > 0)
-                        <span class="badge bg-light text-muted rounded-pill px-2 py-1">{{ $aktivitasCount }}</span>
+                        <span class="badge sa-nav-count">{{ $aktivitasCount }}</span>
                     @endif
                     <span class="sidebar-nav__chevron" aria-hidden="true">
                         <svg viewBox="0 0 24 24" focusable="false">
@@ -97,6 +113,17 @@
                         </a>
                     </li>
                 </ul>
+            </li>
+            <li class="{{ request()->routeIs('superadmin.security.*') ? 'mm-active' : '' }}">
+                <a href="{{ route('superadmin.security.index') }}" wire:navigate aria-expanded="false" title="Security & Sessions" @if (request()->routeIs('superadmin.security.*')) aria-current="page" @endif>
+                    <i class="fa fa-lock sidebar-nav__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                            <rect x="4" y="11" width="16" height="10" rx="2" />
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                    </i>
+                    <span class="nav-text">Security &amp; Sessions</span>
+                </a>
             </li>
 
             {{-- SEKSI 4: ACCOUNT — mengikuti langsung Audit Activity --}}
