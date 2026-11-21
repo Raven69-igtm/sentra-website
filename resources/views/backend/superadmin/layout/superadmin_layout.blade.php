@@ -18,10 +18,10 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <!-- Google Font: Plus Jakarta Sans (Modern Fintech / Clean SaaS) -->
+    <!-- Google Fonts: Inter (selaras seluruh panel admin SENTRA) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.7.3/sweetalert2.min.css">
 
@@ -95,11 +95,26 @@
             --oripio-header: 74px;
         }
 
+        html,
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+            overflow-x: clip;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
             background-color: var(--bg) !important;
             color: var(--text) !important;
             letter-spacing: -0.01em;
+        }
+
+        body.superadmin-drawer-open {
+            overflow: hidden;
+        }
+
+        @media (min-width: 992px) and (max-width: 1199.98px) {
+            :root {
+                --oripio-sidebar: 240px;
+            }
         }
 
         :where(a, button, input, select, textarea, [tabindex]):focus-visible {
@@ -149,6 +164,24 @@
             border-right: 1px solid var(--border) !important;
             height: var(--oripio-header) !important;
             width: var(--oripio-sidebar);
+        }
+
+        .nav-header .brand-logo {
+            width: 100%;
+            background: var(--surface) !important;
+        }
+
+        /* Pastikan tombol hamburger tidak pernah disembunyikan oleh aturan
+           [data-sidebar-style="mini"] .nav-control milik style.css di iPad */
+        #main-wrapper .nav-header .nav-control {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: 0;
+            outline: none;
+            cursor: pointer;
+            touch-action: manipulation;
         }
 
         /* BRAND SIDEBAR: logo + nama aplikasi mengisi header.
@@ -511,26 +544,38 @@
            SIDEBAR COLLAPSE (dipicu oleh class menu-toggle pada
            #main-wrapper melalui tombol hamburger)
            ============================================================ */
-        #main-wrapper.menu-toggle .nav-header .brand-logo {
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-            justify-content: center !important;
-        }
-
-        #main-wrapper.menu-toggle .nav-header .brand-title {
-            display: none !important;
-        }
-
-        #main-wrapper.menu-toggle .nav-header .brand-logo img {
-            height: 32px !important;
-            width: auto !important;
-        }
-
-        /* Saat sidebar benar-benar menyempit (desktop), sembunyikan label,
-           badge, dan sesuaikan padding footer. Di mode overlay (mobile)
-           class menu-toggle berarti sidebar sedang TERBUKA, jadi isinya
+        /* Saat sidebar benar-benar menyempit (desktop >= 992px), sembunyikan label,
+           badge, dan sesuaikan padding footer. Di mode overlay (HP & iPad Portrait
+           < 992px) class menu-toggle berarti sidebar sedang TERBUKA, jadi isinya
            harus tetap tampil lengkap. */
-        @media (min-width: 768px) {
+        @media (min-width: 992px) {
+            #main-wrapper.menu-toggle .nav-header {
+                width: 3.75rem;
+            }
+
+            #main-wrapper.menu-toggle .nav-header .brand-logo {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+                justify-content: center !important;
+            }
+
+            #main-wrapper.menu-toggle .nav-header .brand-title {
+                display: none !important;
+            }
+
+            #main-wrapper.menu-toggle .nav-header .brand-logo img {
+                height: 32px !important;
+                width: auto !important;
+            }
+
+            #main-wrapper.menu-toggle .header {
+                padding-left: 3.75rem;
+            }
+
+            #main-wrapper.menu-toggle .quixnav {
+                width: 3.75rem;
+            }
+
             #main-wrapper.menu-toggle .footer {
                 padding-left: 3.75rem;
             }
@@ -1094,12 +1139,60 @@
         .gap-2 { gap: 0.5rem !important; }
         .gap-3 { gap: 1rem !important; }
 
-        .row.g-2 { margin-left: -0.5rem; margin-right: -0.5rem; }
+        .row.g-2 { margin-left: -0.5rem; margin-right: -0.5rem; row-gap: 0.5rem; }
         .row.g-2 > [class*="col-"] { padding-left: 0.5rem; padding-right: 0.5rem; }
-        .row.g-3 { margin-left: -0.75rem; margin-right: -0.75rem; }
+        .row.g-3 { margin-left: -0.75rem; margin-right: -0.75rem; row-gap: 0.75rem; }
         .row.g-3 > [class*="col-"] { padding-left: 0.75rem; padding-right: 0.75rem; }
-        .row.g-4 { margin-left: -1rem; margin-right: -1rem; }
+        .row.g-4 { margin-left: -1rem; margin-right: -1rem; row-gap: 1rem; }
         .row.g-4 > [class*="col-"] { padding-left: 1rem; padding-right: 1rem; }
+
+        .table-responsive {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* INFO LIST (halaman detail audit) */
+        .info-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .info-row:last-child {
+            border-bottom: 0;
+        }
+
+        .info-label {
+            flex: 0 0 auto;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .info-value {
+            flex: 1 1 auto;
+            text-align: right;
+            color: var(--text);
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 575.98px) {
+            .info-row {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .info-value {
+                text-align: left;
+            }
+        }
 
         .top-0 { top: 0 !important; }
         .bottom-0 { bottom: 0 !important; }
@@ -1593,33 +1686,289 @@
         }
 
         /* ============================================================
-           RESPONSIVE
+           RESPONSIVE (HP & iPad)
            ============================================================ */
-        @media (min-width: 768px) {
+        #main-wrapper .sidebar-backdrop,
+        #main-wrapper .sidebar-mobile-header {
+            display: none;
+        }
+
+        @media (min-width: 992px) {
             .menu-toggle .footer {
                 padding-left: 3.75rem;
             }
         }
 
         @media (max-width: 991.98px) {
-            .content-body {
-                margin-left: 0;
+            :root {
+                --oripio-header: 64px;
+            }
+
+            #main-wrapper {
+                padding-top: 64px;
+            }
+
+            /* Header 1 baris: hamburger + logo di kiri, avatar profil di kanan */
+            #main-wrapper .nav-header {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: auto !important;
+                max-width: calc(100% - 96px);
+                height: 64px !important;
+                padding: 0 8px 0 54px !important;
+                background: transparent !important;
+                border-bottom: 0 !important;
+                border-right: 0 !important;
+                z-index: 1025 !important;
+                display: flex;
+                align-items: center;
+            }
+
+            #main-wrapper .nav-header .brand-logo {
+                padding: 0 !important;
+                width: auto !important;
+                background: transparent !important;
+            }
+
+            #main-wrapper .nav-header .brand-logo img {
+                height: 36px !important;
+            }
+
+            #main-wrapper .nav-header .brand-title {
+                display: block !important;
+                margin-left: 10px !important;
+            }
+
+            #main-wrapper .nav-header .brand-title span {
+                font-size: 1.1rem !important;
+            }
+
+            #main-wrapper .nav-header .nav-control {
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                position: fixed !important;
+                left: 10px !important;
+                right: auto !important;
+                top: 12px !important;
+                transform: none !important;
+                width: 40px;
+                height: 40px;
+                padding: 0 !important;
+                border-radius: 10px;
+                z-index: 1035;
+            }
+
+            #main-wrapper .nav-header .nav-control:active {
+                background: var(--primary-soft);
+            }
+
+            #main-wrapper .nav-header .nav-control .hamburger {
+                top: 0;
+                left: 0;
+                width: 22px;
+                height: 22px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5px;
+            }
+
+            #main-wrapper .nav-header .nav-control .hamburger .line {
+                width: 22px !important;
+                height: 2px !important;
+                margin: 0 !important;
+                border-radius: 2px;
+                background: var(--text) !important;
+            }
+
+            #main-wrapper .nav-header .nav-control .hamburger.is-active .line:nth-child(1) {
+                width: 22px !important;
+                transform: translateY(7px) rotate(45deg);
+            }
+
+            #main-wrapper .nav-header .nav-control .hamburger.is-active .line:nth-child(2) {
+                width: 22px !important;
+                opacity: 0;
+                transform: scaleX(0.4);
+            }
+
+            #main-wrapper .nav-header .nav-control .hamburger.is-active .line:nth-child(3) {
+                width: 22px !important;
+                transform: translateY(-7px) rotate(-45deg);
+            }
+
+            #main-wrapper .header {
+                position: fixed !important;
+                top: 0;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                height: 64px !important;
+                padding-left: 0 !important;
+                z-index: 1020;
+            }
+
+            #main-wrapper .header .header-content {
+                height: 100% !important;
+                padding: 0 14px !important;
+            }
+
+            /* Drawer mobile terpisah penuh dari .menu-toggle bawaan tema Quixnav
+               agar custom.min.js / style.css tidak pernah memaksanya terbuka. */
+            #main-wrapper .quixnav,
+            #main-wrapper.menu-toggle .quixnav {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                bottom: 0 !important;
+                width: min(280px, 84vw) !important;
+                max-width: 84vw !important;
+                height: 100dvh !important;
+                padding-top: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                transform: translate3d(-105%, 0, 0) !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+                transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s ease !important;
+                z-index: 1060 !important;
+            }
+
+            body.superadmin-drawer-open #main-wrapper .quixnav,
+            body.superadmin-drawer-open #main-wrapper.menu-toggle .quixnav {
+                left: 0 !important;
+                transform: translate3d(0, 0, 0) !important;
+                visibility: visible !important;
+                pointer-events: auto !important;
+                box-shadow: 0 24px 48px rgba(15, 23, 42, 0.24) !important;
+            }
+
+            #main-wrapper .sidebar-mobile-header {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                min-height: 64px;
+                padding: 0 12px 0 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--surface);
+                flex-shrink: 0;
+            }
+
+            #main-wrapper .sidebar-mobile-brand {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-width: 0;
+            }
+
+            #main-wrapper .sidebar-mobile-brand img {
+                height: 34px;
+                width: auto;
+                max-width: 40px;
+                object-fit: contain;
+                flex: 0 0 auto;
+            }
+
+            #main-wrapper .sidebar-mobile-brand-text {
+                min-width: 0;
+            }
+
+            #main-wrapper .sidebar-mobile-brand-text strong {
+                display: block;
+                font-weight: 800;
+                color: var(--text);
+                line-height: 1.2;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            #main-wrapper .sidebar-mobile-brand-text span {
+                display: block;
+                font-weight: 600;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            #main-wrapper .sidebar-mobile-close {
+                width: 40px;
+                height: 40px;
+                flex: 0 0 40px;
+                border: 0;
+                border-radius: 10px;
+                background: var(--surface-muted);
+                color: var(--text);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                touch-action: manipulation;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+
+            #main-wrapper .sidebar-mobile-close i {
+                font-size: 16px !important;
+                line-height: 1;
+            }
+
+            #main-wrapper .sidebar-mobile-close:hover,
+            #main-wrapper .sidebar-mobile-close:active {
+                background: var(--primary-soft);
+                color: var(--primary);
+            }
+
+            #main-wrapper .sidebar-backdrop {
+                position: fixed !important;
+                inset: 0 !important;
+                background: rgba(15, 23, 42, 0.45);
+                backdrop-filter: blur(2px);
+                z-index: 1050 !important;
+                cursor: pointer;
+                touch-action: manipulation;
+            }
+
+            body.superadmin-drawer-open #main-wrapper .sidebar-backdrop {
+                display: block !important;
+            }
+
+            #main-wrapper .content-body {
+                margin-left: 0 !important;
+                padding-top: 18px !important;
+            }
+
+            #main-wrapper .footer {
+                padding-left: 0 !important;
             }
 
             .page-head-title {
                 font-size: 1.3rem;
             }
+
+            /* Tab Konfigurasi Sistem: 1 baris geser horizontal di HP & iPad */
+            .nav-tabs {
+                flex-wrap: nowrap !important;
+                overflow-x: auto;
+                overflow-y: hidden;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: thin;
+                padding-bottom: 6px;
+            }
+
+            .nav-tabs .nav-item {
+                flex: 0 0 auto;
+            }
+
+            .nav-tabs .nav-link {
+                white-space: nowrap;
+            }
         }
 
         @media (max-width: 767.98px) {
-            .nav-header {
-                width: 3.75rem;
-            }
-
-            .footer {
-                padding-left: 0;
-            }
-
             .page-head-icon {
                 width: 42px;
                 height: 42px;
@@ -1631,42 +1980,60 @@
                 font-size: 1.2rem;
             }
 
-            .content-body .container-fluid {
-                padding-right: 18px;
-                padding-left: 18px;
+            .content-body > .container-fluid,
+            .content-body > .container-fluid.px-4 {
+                padding-right: 14px !important;
+                padding-left: 14px !important;
+            }
+
+            .card-header {
+                padding: 14px 16px !important;
             }
 
             .card-body {
-                padding: 18px !important;
-            }
-
-            .search-pill-wrapper {
-                width: 180px;
-                padding: 7px 14px;
+                padding: 16px !important;
             }
 
             .kbd-shortcut {
                 display: none;
             }
+
+            .pagination {
+                justify-content: center;
+            }
         }
 
         @media (max-width: 575.98px) {
-            .search-pill-wrapper {
+            .header .search-pill-wrapper {
                 display: none;
             }
 
-            .header-content {
-                padding: 0 14px !important;
+            .header .header-content {
+                padding: 0 12px !important;
+            }
+
+            .header-profile .dropdown-menu {
+                max-width: calc(100vw - 24px);
             }
         }
 
         /* ============================================================
            GLOBAL FONT SIZE — SEMUA TEKS SUPERADMIN 12px
            Ikon Font Awesome (<i>) dikecualikan agar tetap proporsional.
+           Khusus input/select/textarea pada HP & iPad (< 992px) dinaikkan
+           ke 16px agar iOS Safari tidak melakukan auto-zoom saat mengetik.
            ============================================================ */
         body,
         body *:not(i):not(svg) {
             font-size: 12px !important;
+        }
+
+        @media (max-width: 991.98px) {
+            body input:not([type="checkbox"]):not([type="radio"]),
+            body select,
+            body textarea {
+                font-size: 16px !important;
+            }
         }
 
         /* Navigasi Livewire: preloader hanya dipakai pada load pertama. */
@@ -1704,6 +2071,7 @@
             opacity: 1;
         }
     </style>
+    <link href="{{ asset('admin/assets_2/css/superadmin-instansi.css') }}?v={{ filemtime(public_path('admin/assets_2/css/superadmin-instansi.css')) }}" rel="stylesheet">
     @livewireStyles
 </head>
 
@@ -1719,6 +2087,7 @@
     <div id="main-wrapper">
         @include('backend.superadmin.components.navbar')
         @include('backend.superadmin.components.sidebar')
+        <div class="sidebar-backdrop" id="superadminSidebarBackdrop" aria-hidden="true"></div>
 
         <div class="content-body">
             @yield('admin')
@@ -1744,6 +2113,7 @@
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js" data-navigate-once></script>
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js" data-navigate-once></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.7.3/sweetalert2.all.min.js" data-navigate-once></script>
+    @include('backend.components.style-confirm')
     <script src="https://cdn.jsdelivr.net/npm/apexcharts" data-navigate-once></script>
     @stack('scripts')
     <script src="{{ asset('admin/assets_2/vendor/global/global.min.js') }}" data-navigate-once></script>
@@ -1769,21 +2139,68 @@
                 el.setAttribute('data-countup-done', '1');
 
                 var target = parseInt(el.getAttribute('data-target'), 10);
-                if (isNaN(target) || target <= 0) return;
+                if (isNaN(target) || target < 0) return;
 
-                var duration = 700;
-                var startedAt = null;
-
-                function frame(now) {
-                    if (startedAt === null) startedAt = now;
-                    var progress = Math.min(1, (now - startedAt) / duration);
-                    var eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-                    el.textContent = Math.round(target * eased).toLocaleString('id-ID');
-                    if (progress < 1) window.requestAnimationFrame(frame);
+                var formatted = target.toLocaleString('id-ID');
+                if (
+                    target === 0 ||
+                    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                ) {
+                    el.textContent = formatted;
+                    return;
                 }
 
-                el.textContent = '0';
-                window.requestAnimationFrame(frame);
+                // Odometer Angka Bergulir Vertikal per digit (selaras PPA & Dinsos)
+                var wrap = document.createElement('span');
+                wrap.className = 'odometer-wrap';
+                wrap.setAttribute('aria-label', formatted);
+
+                var reels = [];
+                var digitIndex = 0;
+
+                for (var i = 0; i < formatted.length; i++) {
+                    var ch = formatted.charAt(i);
+                    if (ch >= '0' && ch <= '9') {
+                        var digit = parseInt(ch, 10);
+                        var slot = document.createElement('span');
+                        slot.className = 'odometer-slot';
+                        slot.setAttribute('aria-hidden', 'true');
+
+                        var reel = document.createElement('span');
+                        reel.className = 'odometer-reel';
+                        reel.style.setProperty('--odo-dur', (820 + digitIndex * 90) + 'ms');
+                        reel.style.setProperty('--odo-delay', (digitIndex * 55) + 'ms');
+
+                        for (var d = 0; d <= 9; d++) {
+                            var cell = document.createElement('span');
+                            cell.className = 'odometer-digit';
+                            cell.textContent = String(d);
+                            reel.appendChild(cell);
+                        }
+
+                        slot.appendChild(reel);
+                        wrap.appendChild(slot);
+                        reels.push({ reel: reel, digit: digit });
+                        digitIndex++;
+                    } else {
+                        var sep = document.createElement('span');
+                        sep.className = 'odometer-sep';
+                        sep.setAttribute('aria-hidden', 'true');
+                        sep.textContent = ch;
+                        wrap.appendChild(sep);
+                    }
+                }
+
+                el.textContent = '';
+                el.appendChild(wrap);
+
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        reels.forEach(function (item) {
+                            item.reel.style.transform = 'translate3d(0, -' + (item.digit * 1.12) + 'em, 0)';
+                        });
+                    });
+                });
             }
 
             function initMotion() {
@@ -1882,11 +2299,106 @@
                 }
 
                 // Di layar kecil, tutup sidebar setelah pindah halaman
-                if (window.innerWidth < 1200) {
-                    var wrapper = document.getElementById('main-wrapper');
-                    if (wrapper) wrapper.classList.remove('menu-toggle');
+                closeMobileDrawer();
+                normalizeSidebarStyle();
+            }
+
+            // ============ SIDEBAR: NORMALISASI & IKON HAMBURGER ============
+            // Pada < 992px (HP & iPad Portrait), status drawer disimpan HANYA di
+            // body.superadmin-drawer-open (terpisah penuh dari #main-wrapper.menu-toggle
+            // milik Quixnav agar custom.min.js / style.css tidak pernah bentrok).
+            function isDrawerViewport() {
+                return window.innerWidth < 992;
+            }
+
+            function unbindThemeNavControl() {
+                if (window.jQuery) {
+                    try {
+                        window.jQuery('.nav-control').off('click');
+                    } catch (e) {}
                 }
             }
+
+            function syncHamburger() {
+                var isDrawer = isDrawerViewport();
+                var drawerOpen = isDrawer && !!document.body && document.body.classList.contains('superadmin-drawer-open');
+                var wrapper = document.getElementById('main-wrapper');
+
+                if (isDrawer && wrapper) {
+                    wrapper.classList.remove('menu-toggle');
+                }
+                if (!isDrawer && document.body) {
+                    document.body.classList.remove('superadmin-drawer-open');
+                }
+
+                document.querySelectorAll('.hamburger').forEach(function (el) {
+                    el.classList.toggle('is-active', drawerOpen);
+                });
+
+                document.querySelectorAll('.nav-control').forEach(function (btn) {
+                    var expanded = isDrawer ? drawerOpen : !(wrapper && wrapper.classList.contains('menu-toggle'));
+                    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                });
+            }
+
+            function closeMobileDrawer() {
+                var wrapper = document.getElementById('main-wrapper');
+                if (document.body) {
+                    document.body.classList.remove('superadmin-drawer-open');
+                }
+                if (isDrawerViewport() && wrapper) {
+                    wrapper.classList.remove('menu-toggle');
+                }
+                syncHamburger();
+            }
+
+            function toggleSidebar() {
+                var wrapper = document.getElementById('main-wrapper');
+                if (!wrapper) return;
+
+                if (isDrawerViewport()) {
+                    wrapper.classList.remove('menu-toggle');
+                    if (document.body) {
+                        document.body.classList.toggle('superadmin-drawer-open');
+                    }
+                } else {
+                    if (document.body) {
+                        document.body.classList.remove('superadmin-drawer-open');
+                    }
+                    wrapper.classList.toggle('menu-toggle');
+                }
+                syncHamburger();
+            }
+
+            // quixnav memaksa data-sidebar-style="mini" pada 768–1199px yang
+            // menyembunyikan tombol hamburger di iPad. Normalisasi ke:
+            //  • < 992px  → "overlay" (drawer slide-in)
+            //  • 992–1199 → "full" (sidebar penuh + tombol toggle rail)
+            var lastIsDrawer = isDrawerViewport();
+            function normalizeSidebarStyle() {
+                var width = window.innerWidth;
+                var body = document.body;
+                if (!body) return;
+
+                var isDrawer = width < 992;
+                if (isDrawer !== lastIsDrawer) {
+                    var wrapper = document.getElementById('main-wrapper');
+                    if (wrapper) wrapper.classList.remove('menu-toggle');
+                    body.classList.remove('superadmin-drawer-open');
+                    lastIsDrawer = isDrawer;
+                }
+
+                var desired = isDrawer ? 'overlay' : (width < 1200 ? 'full' : null);
+                if (desired && body.getAttribute('data-sidebar-style') !== desired) {
+                    body.setAttribute('data-sidebar-style', desired);
+                }
+                unbindThemeNavControl();
+                syncHamburger();
+            }
+
+            document.addEventListener('livewire:navigating', function () {
+                closeMobileDrawer();
+            });
 
             document.addEventListener('livewire:navigated', function () {
                 // Preloader tidak perlu tampil lagi setelah navigasi pertama.
@@ -2136,30 +2648,58 @@
             });
 
             // ============ TOGGLE SIDEBAR ============
-            // custom.min.js sudah memasang handler sendiri pada .nav-control.
-            // Dulu kita menambah handler kedua (via jQuery) sehingga satu klik
-            // men-toggle DUA kali → sidebar tidak bisa ditutup pada load awal.
-            // Sekarang hanya SATU penentu: listener fase-capture di document,
-            // yang berjalan lebih dulu lalu menghentikan propagasi agar handler
-            // tema (dan handler lain) tidak ikut men-toggle.
+            // Listener fase-capture tunggal di document menangani:
+            //  1. Tombol X di dalam drawer (.sidebar-mobile-close) → tutup
+            //  2. Area gelap di luar drawer (.sidebar-backdrop) → tutup
+            //  3. Tombol hamburger di topbar (.nav-control) → buka/tutup
+            //  4. Klik tautan menu nyata di dalam .quixnav pada layar kecil → tutup
             document.addEventListener('click', function (event) {
                 if (!event.target || typeof event.target.closest !== 'function') return;
 
+                if (event.target.closest('.sidebar-mobile-close') || event.target.closest('.sidebar-backdrop')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                    closeMobileDrawer();
+                    return;
+                }
+
                 var control = event.target.closest('.nav-control');
-                if (!control) return;
+                if (control) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                    toggleSidebar();
+                    return;
+                }
 
-                var wrapper = document.getElementById('main-wrapper');
-                if (!wrapper) return;
-
-                event.preventDefault();
-                event.stopPropagation();
-
-                wrapper.classList.toggle('menu-toggle');
-
-                document.querySelectorAll('.hamburger').forEach(function (el) {
-                    el.classList.toggle('is-active');
-                });
+                if (isDrawerViewport() && document.body && document.body.classList.contains('superadmin-drawer-open')) {
+                    var navLink = event.target.closest('.quixnav a[href]');
+                    if (navLink && !navLink.classList.contains('has-arrow')) {
+                        var href = (navLink.getAttribute('href') || '').trim();
+                        if (href && href !== '#' && href.indexOf('javascript:') !== 0) {
+                            closeMobileDrawer();
+                        }
+                    }
+                }
             }, true);
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    closeMobileDrawer();
+                }
+            });
+
+            closeMobileDrawer();
+
+            function scheduleNormalizeSidebar() {
+                normalizeSidebarStyle();
+                setTimeout(normalizeSidebarStyle, 0);
+            }
+
+            scheduleNormalizeSidebar();
+            window.addEventListener('load', scheduleNormalizeSidebar);
+            window.addEventListener('resize', scheduleNormalizeSidebar, { passive: true });
 
             // Load awal: jalankan motion sekali di sini. Navigasi berikutnya
             // ditangani lewat reinitSuperadmin (event livewire:navigated).
