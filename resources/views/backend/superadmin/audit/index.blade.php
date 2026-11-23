@@ -10,7 +10,7 @@
 
     @include('backend.superadmin.components.alerts')
 
-    <div class="card p-2">
+    <div class="card p-2" data-reveal style="--d: 60ms;">
         <div class="card-body p-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" data-live-region="audit-meta">
                 <div>
@@ -166,7 +166,7 @@
                     <a href="{{ route('superadmin.audit.index', ['tab' => $activeTab]) }}" wire:navigate class="btn btn-oripio-light btn-pill" style="height: 44px;">
                         <i class="fa fa-rotate-left me-1"></i> Reset Filter
                     </a>
-                    <div class="d-inline-flex align-items-center gap-1 ms-sm-2">
+                    <div class="d-inline-flex flex-wrap align-items-center gap-1 ms-sm-2">
                         <span class="text-muted small fw-bold me-1">Rentang cepat:</span>
                         @php
                             $quickBase = request()->except(['dari', 'sampai', 'tanggal']);
@@ -249,7 +249,7 @@
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-stagger-rows>
                         @forelse ($activities as $index => $item)
                             <tr>
                                 <td class="text-muted fw-bold">
