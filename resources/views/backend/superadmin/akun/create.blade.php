@@ -110,8 +110,8 @@
                     <textarea name="alamat" class="form-control" rows="3" placeholder="Alamat domisili pengguna (opsional)">{{ old('alamat') }}</textarea>
                 </div>
 
-                <div class="d-flex justify-content-end align-items-center mt-4 pt-3" style="border-top: 1px solid var(--oripio-border-subtle);">
-                    <a href="{{ route('superadmin.akun.index') }}" wire:navigate class="btn btn-oripio-light btn-pill me-2">Batal</a>
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-4 pt-3" style="border-top: 1px solid var(--oripio-border-subtle);">
+                    <a href="{{ route('superadmin.akun.index') }}" wire:navigate class="btn btn-oripio-light btn-pill">Batal</a>
                     <button type="submit" class="btn btn-oripio-primary btn-pill">
                         <i class="fa fa-save me-1"></i> Simpan Akun
                     </button>
