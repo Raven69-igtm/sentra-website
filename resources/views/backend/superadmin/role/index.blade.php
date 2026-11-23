@@ -13,7 +13,7 @@
 
     @include('backend.superadmin.components.alerts')
 
-    <div class="card border-0 shadow-sm p-2" style="border-radius: 18px; border: 1px solid #F1F5F9 !important;">
+    <div class="card p-2" data-reveal style="--d: 60ms;">
         <div class="card-body p-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                 <div>
@@ -41,7 +41,7 @@
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-stagger-rows>
                         @forelse ($roles as $index => $role)
                             <tr>
                                 <td class="text-muted fw-bold">{{ $index + 1 }}</td>
@@ -54,8 +54,19 @@
                                 <td class="text-center">
                                     @if ($role->name === 'superadmin')
                                         <span class="jigate-tag jigate-tag-purple">Semua Akses</span>
+                                    @elseif (in_array($role->name, ['user', 'guest', 'Pelapor Cepat'], true))
+                                        <span class="jigate-tag jigate-tag-gray">0 Izin</span>
                                     @else
-                                        <span class="jigate-tag jigate-tag-cyan">{{ $role->permissions_count }} Izin</span>
+                                        @php
+                                            $activeCount = (int) ($role->active_permissions_count ?? 0);
+                                            $availCount = (int) ($role->available_permissions_count ?? 0);
+                                            $permTagClass = $activeCount === 0
+                                                ? 'jigate-tag-rose'
+                                                : ($activeCount < $availCount ? 'jigate-tag-amber' : 'jigate-tag-cyan');
+                                        @endphp
+                                        <span class="jigate-tag {{ $permTagClass }} sa-mono" title="{{ $activeCount }} dari {{ $availCount }} izin modul aktif">
+                                            {{ $activeCount }} / {{ $availCount }} Izin
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="text-center">
@@ -78,7 +89,13 @@
                                         @endif
 
                                         @if (!$role->is_system && !in_array($role->name, ['user', 'guest', 'Pelapor Cepat'], true))
-                                            <form action="{{ route('superadmin.roles.destroy', $role->id) }}" method="POST" class="d-inline ms-1" onsubmit="return confirm('Apakah Anda yakin ingin menghapus role {{ $role->display_name }}?');">
+                                            <form action="{{ route('superadmin.roles.destroy', $role->id) }}" method="POST" class="d-inline ms-1"
+                                                data-confirm
+                                                data-confirm-title="Hapus Peran?"
+                                                data-confirm-text="Peran {{ $role->display_name }} akan dihapus permanen dari sistem."
+                                                data-confirm-btn="Ya, Hapus Peran"
+                                                data-confirm-variant="danger"
+                                                data-confirm-icon="fa-trash-can">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn-circle-action text-danger" title="Hapus Role" style="width: 32px; height: 32px;">
