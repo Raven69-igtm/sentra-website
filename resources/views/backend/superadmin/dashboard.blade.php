@@ -3,21 +3,20 @@
 @section('admin')
 <div class="container-fluid px-4 sa-dashboard">
     {{-- HEADER --}}
-    <div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3" data-reveal style="--d: 0ms;">
         <div>
-            <h1 class="fw-bolder text-dark mb-1" style="font-size: 1.9rem; letter-spacing: -0.03em;">Dashboard</h1>
-            <p class="fw-semibold text-dark mb-1" style="font-size: 0.96rem;">
+            <h1 class="sa-dashboard-title mb-1">Dashboard</h1>
+            <p class="fw-semibold text-dark mb-1" style="font-size: 0.94rem;">
                 Selamat datang kembali, {{ Auth::user()->nama ?? 'Superadmin' }}.
             </p>
-            <p class="text-muted mb-0" style="font-size: 0.86rem;">
+            <p class="sa-dashboard-subtitle mb-0">
                 Ringkasan kondisi pengelolaan akun, konfigurasi, keamanan, dan kesehatan sistem SENTRA.
             </p>
         </div>
 
-        <div class="bg-white border rounded-pill px-3 py-2 d-flex align-items-center shadow-sm"
-             style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); border-color: var(--border) !important;">
-            <i class="fa fa-calendar me-2"></i>
-            {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('l, d F Y · H:i') }}
+        <div class="sa-date-chip">
+            <i class="fa fa-calendar" aria-hidden="true"></i>
+            <span>{{ \Carbon\Carbon::now()->locale('id')->translatedFormat('l, d F Y · H:i') }}</span>
         </div>
     </div>
 
@@ -34,7 +33,7 @@
 
     {{-- 1. SUMMARY CARDS --}}
     <div class="row g-3 mb-4">
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12">
+        <div class="col-xl-3 col-lg-6 col-md-6 col-12" data-reveal style="--d: 40ms;">
             <div class="card sa-card h-100">
                 <div class="card-body d-flex align-items-start justify-content-between">
                     <div>
@@ -65,7 +64,7 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12">
+        <div class="col-xl-3 col-lg-6 col-md-6 col-12" data-reveal style="--d: 90ms;">
             <div class="card sa-card h-100">
                 <div class="card-body d-flex align-items-start justify-content-between">
                     <div>
@@ -93,7 +92,7 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12">
+        <div class="col-xl-3 col-lg-6 col-md-6 col-12" data-reveal style="--d: 140ms;">
             <div class="card sa-card h-100">
                 <div class="card-body d-flex align-items-start justify-content-between">
                     <div>
@@ -124,7 +123,7 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12">
+        <div class="col-xl-3 col-lg-6 col-md-6 col-12" data-reveal style="--d: 190ms;">
             <div class="card sa-card h-100">
                 <div class="card-body d-flex align-items-start justify-content-between">
                     <div>
@@ -153,7 +152,7 @@
     </div>
 
     {{-- 2. DISTRIBUSI AKUN BERDASARKAN ROLE --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4" data-reveal style="--d: 240ms;">
         <div class="col-12">
             <div class="card sa-card h-100">
                 <div class="card-header sa-card-header d-flex align-items-center justify-content-between">
@@ -218,7 +217,7 @@
     </div>
 
     {{-- 3 & 4. SYSTEM HEALTH + SECURITY ACTIVITY --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4" data-reveal style="--d: 290ms;">
         @php
                 $overviewLevelMap = [
                     'normal'   => ['label' => 'Normal', 'class' => 'badge-soft-green', 'badge' => 'sa-badge-normal', 'icon' => 'sa-level-normal'],
@@ -230,7 +229,6 @@
                 $tokensAvailable = $securityActivityOverview['expiring_tokens'] !== null;
             @endphp
 
-            <div class="row g-3">
                 {{-- SYSTEM HEALTH OVERVIEW --}}
                 <div class="col-12 col-lg-6">
                     <div class="card sa-card sa-health-panel h-100">
@@ -246,34 +244,68 @@
                         </div>
                         <div class="card-body">
                             <div class="sa-health-grid">
-                                <div class="sa-health-item">
-                                    <div class="sa-health-item-top">
-                                        <span class="sa-health-icon {{ $healthOverview['db_status'] === 'Connected' ? 'sa-health-icon-green' : 'sa-health-icon-rose' }}">
-                                            <svg class="sa-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                                                <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"></path>
-                                                <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path>
-                                            </svg>
-                                        </span>
-                                        <div class="min-w-0">
-                                            <div class="sa-health-label">Database Status</div>
-                                            <span class="badge-pill-soft {{ $healthOverview['db_status_class'] }}">{{ $healthOverview['db_status'] }}</span>
+                                <div class="sa-health-item sa-health-item-wide">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <div class="sa-health-item-top">
+                                            <span class="sa-health-icon {{ $healthOverview['db_status'] === 'Connected' ? 'sa-health-icon-green' : 'sa-health-icon-rose' }}">
+                                                <svg class="sa-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                                    <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"></path>
+                                                    <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path>
+                                                </svg>
+                                            </span>
+                                            <div class="min-w-0">
+                                                <div class="sa-health-label mb-0">Database Status</div>
+                                                <div class="text-muted" style="font-size: 0.72rem;">Koneksi basis data utama</div>
+                                            </div>
                                         </div>
+                                        <span class="badge-pill-soft {{ $healthOverview['db_status_class'] }}">{{ $healthOverview['db_status'] }}</span>
                                     </div>
                                 </div>
 
-                                <div class="sa-health-item">
-                                    <div class="sa-health-item-top">
-                                        <span class="sa-health-icon sa-health-icon-amber">
-                                            <svg class="sa-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-                                            </svg>
-                                        </span>
-                                        <div class="min-w-0">
-                                            <div class="sa-health-label">System Uptime</div>
-                                            <div class="sa-health-value">{{ $healthOverview['uptime'] }}</div>
+                                <div class="sa-health-item sa-health-item-wide sa-uptime-card">
+                                    <div class="sa-uptime-head">
+                                        <div class="sa-health-item-top">
+                                            <span class="sa-health-icon sa-health-icon-amber">
+                                                <svg class="sa-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                                                </svg>
+                                            </span>
+                                            <div class="min-w-0">
+                                                <div class="sa-health-label mb-0">System Uptime</div>
+                                                <div class="sa-health-value">{{ $dailySystemUsage['today_label'] }}</div>
+                                                @if ($healthOverview['uptime'] !== $dailySystemUsage['today_label'])
+                                                    <div class="text-muted" style="font-size: 0.7rem;">Aktif kontinu: {{ $healthOverview['uptime'] }}</div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <div class="sa-uptime-pills">
+                                            <span class="sa-uptime-pill">
+                                                <span>Hari ini</span>
+                                                <strong>{{ $dailySystemUsage['today_short'] }}</strong>
+                                            </span>
+                                            <span class="sa-uptime-pill">
+                                                <span>Rata-rata</span>
+                                                <strong>{{ $dailySystemUsage['average_short'] }}</strong>
+                                            </span>
+                                            <span class="sa-uptime-pill">
+                                                <span>7 hari</span>
+                                                <strong>{{ $dailySystemUsage['total_7d_short'] }}</strong>
+                                            </span>
                                         </div>
                                     </div>
+
+                                    <div class="sa-uptime-sub">
+                                        <span>Pemakaian sistem per hari ({{ $dailySystemUsage['days'] }} hari terakhir)</span>
+                                        <span class="sa-uptime-legend">
+                                            <span><i class="sa-uptime-dot sa-uptime-dot-primary" aria-hidden="true"></i>Durasi Aktif (jam/hari)</span>
+                                        </span>
+                                    </div>
+
+                                    <div id="saUptimeUsageChart"
+                                         class="sa-uptime-chart"
+                                         role="img"
+                                         aria-label="Grafik durasi pemakaian sistem per hari selama {{ $dailySystemUsage['days'] }} hari terakhir"></div>
                                 </div>
 
                                 <div class="sa-health-item sa-health-item-wide">
@@ -308,19 +340,41 @@
                                 </div>
 
                                 <div class="sa-health-item sa-health-item-wide">
-                                    <div class="sa-health-item-top">
-                                        <span class="sa-health-icon sa-health-icon-green">
-                                            <svg class="sa-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <rect x="2" y="4" width="20" height="5" rx="1"></rect>
-                                                <path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path>
-                                                <line x1="10" y1="13" x2="14" y2="13"></line>
-                                            </svg>
-                                        </span>
-                                        <div class="min-w-0">
-                                            <div class="sa-health-label">Last Backup</div>
-                                            <div class="sa-health-value {{ $healthOverview['last_backup'] === 'Belum tersedia' ? 'text-muted' : '' }}" style="{{ $healthOverview['last_backup'] === 'Belum tersedia' ? 'font-size: 0.86rem; font-weight: 600;' : '' }}">
-                                                {{ $healthOverview['last_backup'] }}
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <div class="sa-health-item-top">
+                                            <span class="sa-health-icon sa-health-icon-green">
+                                                <svg class="sa-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <rect x="2" y="4" width="20" height="5" rx="1"></rect>
+                                                    <path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path>
+                                                    <line x1="10" y1="13" x2="14" y2="13"></line>
+                                                </svg>
+                                            </span>
+                                            <div class="min-w-0">
+                                                <div class="sa-health-label">Last Backup</div>
+                                                <div class="sa-health-value {{ $healthOverview['last_backup'] === 'Belum tersedia' ? 'text-muted' : '' }}" style="{{ $healthOverview['last_backup'] === 'Belum tersedia' ? 'font-size: 0.86rem; font-weight: 600;' : '' }}">
+                                                    {{ $healthOverview['last_backup'] }}
+                                                </div>
                                             </div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <form method="POST" action="{{ route('superadmin.system.backup') }}" id="sa-run-backup-form" class="m-0">
+                                                @csrf
+                                                <button type="button" class="btn btn-sm btn-oripio-primary" onclick="confirmRunBackup()" style="padding: 6px 11px; font-size: 0.78rem;">
+                                                    <i class="fa fa-database me-1" aria-hidden="true"></i> Backup Sekarang
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                class="btn btn-sm btn-oripio-light"
+                                                data-toggle="modal"
+                                                data-target="#saBackupListModal"
+                                                style="padding: 6px 11px; font-size: 0.78rem;"
+                                                title="Lihat dan unduh file backup SQL">
+                                                <i class="fa fa-download me-1" aria-hidden="true"></i> Unduh (.sql)
+                                                @if (!empty($backupFiles))
+                                                    <span class="ms-1 sa-mono" style="font-size: 0.72rem; opacity: 0.8;">({{ count($backupFiles) }})</span>
+                                                @endif
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -340,13 +394,15 @@
                                 </svg>
                                 Security Activity Overview
                             </h5>
-                            <span class="sa-panel-caption">Aktivitas &amp; akses sistem</span>
+                            <a href="{{ route('superadmin.security.index') }}" wire:navigate class="sa-inline-link">
+                                Kelola Keamanan <i class="fa fa-arrow-right ms-1" style="font-size: 0.7rem;" aria-hidden="true"></i>
+                            </a>
                         </div>
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-6 mb-2">
                                     @php $failedLevel = $overviewLevelMap[$securityActivityOverview['failed_logins_level']] ?? $overviewLevelMap['unknown']; @endphp
-                                    <div class="sa-security-metric">
+                                    <a href="{{ route('superadmin.audit.index', ['tab' => 'login', 'status' => 'gagal']) }}" wire:navigate class="sa-security-metric sa-security-metric-link" title="Lihat detail percobaan login gagal">
                                         <div class="d-flex justify-content-between align-items-start">
                                             <span class="sa-security-label">Failed Login Attempts</span>
                                             <span class="sa-security-icon {{ $failedLevel['icon'] }}">
@@ -361,12 +417,12 @@
                                             <span class="sa-security-sub">24 jam terakhir</span>
                                             <span class="badge-pill-soft {{ $failedLevel['class'] }}">{{ $failedLevel['label'] }}</span>
                                         </div>
-                                    </div>
+                                    </a>
                                 </div>
 
                                 <div class="col-6 mb-2">
                                     @php $deactivatedLevel = $overviewLevelMap[$securityActivityOverview['deactivated_accounts_level']] ?? $overviewLevelMap['unknown']; @endphp
-                                    <div class="sa-security-metric">
+                                    <a href="{{ route('superadmin.akun.index', ['status' => 'nonaktif']) }}" wire:navigate class="sa-security-metric sa-security-metric-link" title="Kelola daftar akun nonaktif">
                                         <div class="d-flex justify-content-between align-items-start">
                                             <span class="sa-security-label">Deactivated Accounts</span>
                                             <span class="sa-security-icon {{ $deactivatedLevel['icon'] }}">
@@ -383,12 +439,12 @@
                                             <span class="sa-security-sub">Total akun nonaktif</span>
                                             <span class="badge-pill-soft {{ $deactivatedLevel['class'] }}">{{ $deactivatedLevel['label'] }}</span>
                                         </div>
-                                    </div>
+                                    </a>
                                 </div>
 
                                 <div class="col-6">
                                     @php $tokenLevel = $tokensAvailable ? ($overviewLevelMap[$securityActivityOverview['expiring_tokens_level']] ?? $overviewLevelMap['unknown']) : $overviewLevelMap['unknown']; @endphp
-                                    <div class="sa-security-metric">
+                                    <a href="{{ route('superadmin.security.index', ['tab' => 'tokens', 'filter' => 'expiring']) }}" wire:navigate class="sa-security-metric sa-security-metric-link" title="Kelola token API mobile">
                                         <div class="d-flex justify-content-between align-items-start">
                                             <span class="sa-security-label">Expiring Tokens</span>
                                             <span class="sa-security-icon {{ $tokenLevel['icon'] }}">
@@ -405,12 +461,12 @@
                                             <span class="sa-security-sub">7 hari ke depan</span>
                                             <span class="badge-pill-soft {{ $tokenLevel['class'] }}">{{ $tokenLevel['label'] }}</span>
                                         </div>
-                                    </div>
+                                    </a>
                                 </div>
 
                                 <div class="col-6">
                                     @php $sessionLevel = $overviewLevelMap[$securityActivityOverview['active_sessions_level']] ?? $overviewLevelMap['unknown']; @endphp
-                                    <div class="sa-security-metric">
+                                    <a href="{{ route('superadmin.security.index', ['tab' => 'sessions']) }}" wire:navigate class="sa-security-metric sa-security-metric-link" title="Lihat dan kelola sesi login aktif">
                                         <div class="d-flex justify-content-between align-items-start">
                                             <span class="sa-security-label">Active Sessions</span>
                                             <span class="sa-security-icon {{ $sessionLevel['icon'] }}">
@@ -427,12 +483,17 @@
                                             <span class="sa-security-sub">15 menit terakhir</span>
                                             <span class="badge-pill-soft {{ $sessionLevel['class'] }}">{{ $sessionLevel['label'] }}</span>
                                         </div>
-                                    </div>
+                                    </a>
                                 </div>
                             </div>
 
                             <div class="sa-login-list">
-                                <div class="sa-login-list-title">Recent Login Activity</div>
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <div class="sa-login-list-title mb-0">Recent Login Activity</div>
+                                    <a href="{{ route('superadmin.audit.index', ['tab' => 'login']) }}" wire:navigate class="sa-inline-link" style="font-size: 0.74rem;">
+                                        Lihat Semua <i class="fa fa-arrow-right ms-1" style="font-size: 0.65rem;" aria-hidden="true"></i>
+                                    </a>
+                                </div>
                                 @forelse ($securityActivityOverview['recent_logins'] as $login)
                                     <div class="sa-login-item">
                                         <span class="sa-login-icon">
@@ -455,11 +516,10 @@
                         </div>
                     </div>
                 </div>
-            </div>
         </div>
 
     {{-- 5. ROLE & PERMISSION OVERVIEW --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4" data-reveal style="--d: 340ms;">
         <div class="col-12">
             <div class="card sa-card h-100">
                 <div class="card-header sa-card-header d-flex align-items-center justify-content-between">
@@ -499,7 +559,7 @@
     </div>
 
     {{-- 6. CONFIGURATION STATUS --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4" data-reveal style="--d: 380ms;">
         <div class="col-12">
             <div class="card sa-card h-100">
                 <div class="card-header sa-card-header d-flex align-items-center justify-content-between">
@@ -606,7 +666,7 @@
     </div>
 
     {{-- 7. RECENT SYSTEM ACTIVITIES --}}
-    <div class="row g-3">
+    <div class="row g-3" data-reveal style="--d: 420ms;">
         <div class="col-12">
             <div class="card sa-card">
                 <div class="card-header sa-card-header d-flex align-items-center justify-content-between">
@@ -671,11 +731,84 @@
 </div>
 @endsection
 
+@section('modals')
+{{-- MODAL DAFTAR & UNDUH FILE BACKUP SQL (ditempatkan di luar #main-wrapper agar di atas .modal-backdrop) --}}
+<div class="modal fade" id="saBackupListModal" tabindex="-1" role="dialog" aria-labelledby="saBackupListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+        <div class="modal-content" style="border-radius: 10px; border: 1px solid var(--border); overflow: hidden; background: var(--surface);">
+            <div class="modal-header" style="background: var(--surface-muted); border-bottom: 1px solid var(--border);">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="saBackupListModalLabel" style="font-size: 1rem;">
+                        <i class="fa fa-database text-success me-2" aria-hidden="true"></i> Berkas Backup Database (.sql)
+                    </h5>
+                    <small class="text-muted">Disimpan aman di direktori privat server (retensi otomatis 14 hari).</small>
+                </div>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup" style="border: none; background: transparent; font-size: 1.4rem; line-height: 1; color: var(--text-muted);">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-0">
+                @if (!empty($backupFiles))
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 table-jigate">
+                            <thead>
+                                <tr>
+                                    <th>Nama Berkas</th>
+                                    <th>Waktu Dibuat</th>
+                                    <th class="text-end">Ukuran</th>
+                                    <th class="text-end" style="width: 120px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($backupFiles as $index => $file)
+                                    <tr>
+                                        <td>
+                                            <span class="sa-mono fw-semibold text-dark" style="font-size: 0.82rem;">{{ $file['filename'] }}</span>
+                                            @if ($index === 0)
+                                                <span class="jigate-tag jigate-tag-green ms-1" style="font-size: 0.68rem;">Terbaru</span>
+                                            @endif
+                                        </td>
+                                        <td class="sa-mono text-muted" style="font-size: 0.8rem;">{{ $file['date'] }}</td>
+                                        <td class="sa-mono text-end text-muted" style="font-size: 0.8rem;">{{ $file['size'] }}</td>
+                                        <td class="text-end">
+                                            <a href="{{ route('superadmin.system.backup.download', ['filename' => $file['filename']]) }}"
+                                               class="btn btn-sm btn-oripio-primary"
+                                               style="padding: 4px 10px; font-size: 0.76rem;">
+                                                <i class="fa fa-download me-1" aria-hidden="true"></i> Unduh
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="text-center py-5 px-4 text-muted">
+                        <i class="fa fa-database fa-2x mb-2 opacity-50" aria-hidden="true"></i>
+                        <p class="mb-1 fw-semibold text-dark">Belum ada berkas backup database</p>
+                        <p class="small mb-0">Klik tombol <strong>Backup Sekarang</strong> untuk membuat salinan database (.sql) pertama.</p>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer justify-content-between" style="background: var(--surface-muted); border-top: 1px solid var(--border);">
+                <small class="text-muted">Setiap unduhan dicatat pada Audit Activity.</small>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-oripio-light" data-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-sm btn-oripio-primary" onclick="confirmRunBackup()">
+                        <i class="fa fa-plus me-1" aria-hidden="true"></i> Buat Backup Baru
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
 @push('scripts')
 <style>
     .sa-dashboard .sa-card {
         border: 1px solid var(--border) !important;
-        border-radius: 18px !important;
+        border-radius: var(--radius) !important;
         box-shadow: var(--shadow) !important;
         background: var(--surface) !important;
     }
@@ -684,6 +817,8 @@
         border-bottom: 1px solid var(--border) !important;
         background: transparent !important;
         padding: 16px 20px 12px !important;
+        flex-wrap: wrap;
+        gap: 8px 12px;
     }
 
     .sa-dashboard .sa-card-title {
@@ -1089,6 +1224,87 @@
 
     .sa-dashboard .sa-health-item-wide { grid-column: 1 / -1; }
 
+    .sa-dashboard .sa-uptime-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .sa-dashboard .sa-uptime-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .sa-dashboard .sa-uptime-pills {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sa-dashboard .sa-uptime-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    .sa-dashboard .sa-uptime-pill strong {
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .sa-dashboard .sa-uptime-sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed var(--border);
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .sa-dashboard .sa-uptime-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+    }
+
+    .sa-dashboard .sa-uptime-legend > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .sa-dashboard .sa-uptime-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+    }
+
+    .sa-dashboard .sa-uptime-dot-primary { background: #059669; }
+    .sa-dashboard .sa-uptime-dot-amber { background: #D97706; }
+
+    .sa-dashboard .sa-uptime-chart {
+        width: 100%;
+        min-height: 152px;
+        margin-top: -4px;
+    }
+
     .sa-dashboard .sa-health-item-top {
         display: flex;
         align-items: center;
@@ -1312,6 +1528,7 @@
         var roleValues = @json($roleDistributionValues);
         var chartPalette = @json($roleChartColors);
         var depthPalette = @json($roleDepthColors);
+        var dailyUsage = @json($dailySystemUsage);
         var roleColors = roleLabels.map(function (label, index) {
             return chartPalette[index % chartPalette.length];
         });
@@ -1447,6 +1664,113 @@
                 });
             }
 
+            var uptimeEl = document.getElementById('saUptimeUsageChart');
+            if (!uptimeEl) {
+                destroyChart('uptimeUsage');
+            } else if (dailyUsage && Array.isArray(dailyUsage.labels)) {
+                var hoursSeries = Array.isArray(dailyUsage.hours) ? dailyUsage.hours : [];
+                var formattedSeries = Array.isArray(dailyUsage.formatted) ? dailyUsage.formatted : [];
+                var percentSeries = Array.isArray(dailyUsage.percents) ? dailyUsage.percents : [];
+                var fullDates = Array.isArray(dailyUsage.full_dates) ? dailyUsage.full_dates : dailyUsage.labels;
+                var maxHours = Math.max.apply(null, hoursSeries.concat([0]));
+                var yMax = maxHours >= 20 ? 24 : Math.min(24, Math.max(4, Math.ceil(maxHours / 2) * 2));
+
+                mountChart('uptimeUsage', uptimeEl, {
+                    chart: {
+                        type: 'area',
+                        height: 152,
+                        toolbar: { show: false },
+                        zoom: { enabled: false },
+                        fontFamily: 'inherit',
+                        parentHeightOffset: 0,
+                        animations: { enabled: true, speed: 500 }
+                    },
+                    series: [
+                        { name: 'Durasi Aktif', data: hoursSeries }
+                    ],
+                    colors: ['#059669'],
+                    stroke: {
+                        curve: 'smooth',
+                        width: 2.4
+                    },
+                    fill: {
+                        type: 'gradient',
+                        gradient: {
+                            shadeIntensity: 1,
+                            opacityFrom: 0.24,
+                            opacityTo: 0.02,
+                            stops: [0, 95, 100]
+                        }
+                    },
+                    markers: {
+                        size: 3.5,
+                        strokeWidth: 2,
+                        strokeColors: [cssVar('--surface') || '#FFFFFF'],
+                        hover: { size: 5.5 }
+                    },
+                    dataLabels: { enabled: false },
+                    legend: { show: false },
+                    grid: {
+                        borderColor: cssVar('--border') || '#E2E8F0',
+                        strokeDashArray: 4,
+                        padding: { top: 4, right: 8, bottom: 0, left: 4 }
+                    },
+                    xaxis: {
+                        categories: dailyUsage.labels,
+                        axisBorder: { show: false },
+                        axisTicks: { show: false },
+                        labels: {
+                            style: {
+                                colors: cssVar('--text-muted') || '#64748B',
+                                fontSize: '10px',
+                                fontWeight: 600
+                            }
+                        }
+                    },
+                    yaxis: {
+                        min: 0,
+                        max: yMax,
+                        tickAmount: 4,
+                        labels: {
+                            formatter: function (val) { return Math.round(val) + 'j'; },
+                            style: {
+                                colors: cssVar('--text-muted') || '#64748B',
+                                fontSize: '10px'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        shared: true,
+                        intersect: false,
+                        x: {
+                            formatter: function (_val, opts) {
+                                var idx = opts && typeof opts.dataPointIndex === 'number' ? opts.dataPointIndex : -1;
+                                return (idx >= 0 && fullDates[idx]) ? fullDates[idx] : _val;
+                            }
+                        },
+                        y: {
+                            formatter: function (val, opts) {
+                                var idx = opts && typeof opts.dataPointIndex === 'number' ? opts.dataPointIndex : -1;
+                                if (idx >= 0 && formattedSeries[idx]) {
+                                    var pct = typeof percentSeries[idx] === 'number'
+                                        ? percentSeries[idx].toLocaleString('id-ID', { maximumFractionDigits: 1 })
+                                        : null;
+                                    return pct !== null
+                                        ? formattedSeries[idx] + ' (' + pct + '% dari 24 jam)'
+                                        : formattedSeries[idx];
+                                }
+                                var totalMin = Math.round((Number(val) || 0) * 60);
+                                var h = Math.floor(totalMin / 60);
+                                var m = totalMin % 60;
+                                if (h > 0 && m > 0) return h + ' jam ' + m + ' menit';
+                                if (h > 0) return h + ' jam';
+                                return m + ' menit';
+                            }
+                        }
+                    }
+                });
+            }
+
         }
 
         if (document.readyState === 'loading') {
@@ -1457,5 +1781,36 @@
 
         document.addEventListener('livewire:navigated', initCharts);
     })();
+
+    window.confirmRunBackup = function () {
+        var form = document.getElementById('sa-run-backup-form');
+        if (!form) return;
+
+        if (window.jQuery && window.jQuery('#saBackupListModal').hasClass('show')) {
+            window.jQuery('#saBackupListModal').modal('hide');
+        }
+
+        window.sentraConfirm({
+            title: 'Backup Database Sekarang?',
+            text: 'Sistem akan membuat salinan lengkap database (.sql) ke direktori privat server.',
+            variant: 'primary',
+            icon: 'fa-database',
+            confirmText: 'Ya, Jalankan Backup',
+            cancelText: 'Batal'
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Membuat Backup...',
+                        text: 'Mohon tunggu sebentar.',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        didOpen: function () { Swal.showLoading(); }
+                    });
+                }
+                form.submit();
+            }
+        });
+    };
 </script>
 @endpush
