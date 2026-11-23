@@ -13,7 +13,7 @@
 
     @include('backend.superadmin.components.alerts')
 
-    <div class="card border-0 shadow-sm p-2" style="border-radius: 18px; border: 1px solid #F1F5F9 !important;">
+    <div class="card p-2" data-reveal style="--d: 60ms;">
         <div class="card-body p-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" data-live-region="akun-meta">
                 <div>
@@ -169,7 +169,7 @@
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-stagger-rows>
                         @forelse ($akunList as $index => $akun)
                             @php
                                 $roleClass = match ($akun->role) {
@@ -184,14 +184,14 @@
                                 <td class="text-muted fw-bold">{{ $akunList->firstItem() + $index }}</td>
                                 <td>
                                     <div class="d-flex align-items-center">
-                                        <div class="me-3 d-flex align-items-center justify-content-center rounded-circle text-white fw-bold" style="width: 36px; height: 36px; background: {{ $akun->role === 'superadmin' ? '#006039' : (in_array($akun->role, ['admin_ppa', 'admin'], true) ? '#0284C7' : ($akun->role === 'admin_dinsos' ? '#D97706' : '#64748B')) }}; font-size: 0.85rem;">
+                                        <div class="me-3 flex-shrink-0 d-flex align-items-center justify-content-center rounded-circle text-white fw-bold" style="width: 36px; min-width: 36px; height: 36px; min-height: 36px; flex: 0 0 36px; aspect-ratio: 1 / 1; line-height: 1; background: {{ $akun->role === 'superadmin' ? '#059669' : (in_array($akun->role, ['admin_ppa', 'admin'], true) ? '#0284C7' : ($akun->role === 'admin_dinsos' ? '#D97706' : '#64748B')) }}; font-size: 0.85rem;">
                                             {{ strtoupper(substr($akun->nama, 0, 1)) }}
                                         </div>
-                                        <div>
-                                            <h6 class="fw-bold text-dark mb-0" style="font-size: 0.9rem;">{{ $akun->nama }}</h6>
-                                            <span class="text-muted" style="font-size: 0.74rem;">ID #{{ $akun->displayId() }}</span>
+                                        <div style="min-width: 0;">
+                                            <h6 class="fw-bold text-dark mb-0" style="font-size: 0.9rem; overflow-wrap: anywhere;">{{ $akun->nama }}</h6>
+                                            <span class="text-muted sa-mono" style="font-size: 0.74rem;">ID #{{ $akun->displayId() }}</span>
                                             @if (Auth::id() == $akun->id_akun)
-                                                <span class="badge bg-light text-primary border rounded-pill" style="font-size: 0.68rem;">Sesi Anda</span>
+                                                <span class="badge bg-light text-primary border" style="font-size: 0.68rem; border-radius: 6px;">Sesi Anda</span>
                                             @endif
                                         </div>
                                     </div>
@@ -229,7 +229,12 @@
 
                                         @if (Auth::id() != $akun->id_akun)
                                             {{-- Toggle Status --}}
-                                            <form action="{{ route('superadmin.akun.toggle-status', $akun->id_akun) }}" method="POST" class="d-inline">
+                                            <form action="{{ route('superadmin.akun.toggle-status', $akun->id_akun) }}" method="POST" class="d-inline"
+                                                data-confirm
+                                                data-confirm-title="{{ $isActive ? 'Nonaktifkan Akun?' : 'Aktifkan Akun?' }}"
+                                                data-confirm-text="{{ $isActive ? 'Pengguna ' . $akun->nama . ' tidak akan dapat masuk ke sistem sampai akunnya diaktifkan kembali.' : 'Pengguna ' . $akun->nama . ' akan kembali dapat masuk dan menggunakan sistem.' }}"
+                                                data-confirm-btn="{{ $isActive ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan' }}"
+                                                data-confirm-variant="{{ $isActive ? 'warning' : 'primary' }}">
                                                 @csrf
                                                 <button type="submit" class="btn-circle-action me-1" title="{{ $isActive ? 'Nonaktifkan' : 'Aktifkan' }}" style="width: 34px; height: 34px;">
                                                     <i class="fa fa-{{ $isActive ? 'ban text-warning' : 'check text-success' }}" style="font-size: 0.82rem;"></i>
@@ -237,7 +242,13 @@
                                             </form>
 
                                             {{-- Delete Akun --}}
-                                            <form action="{{ route('superadmin.akun.destroy', $akun->id_akun) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun {{ $akun->nama }}? Akun yang memiliki laporan atau percakapan tidak dapat dihapus.');">
+                                            <form action="{{ route('superadmin.akun.destroy', $akun->id_akun) }}" method="POST" class="d-inline"
+                                                data-confirm
+                                                data-confirm-title="Hapus Akun?"
+                                                data-confirm-text="Akun {{ $akun->nama }} akan dihapus permanen. Akun yang masih memiliki laporan atau percakapan tidak dapat dihapus."
+                                                data-confirm-btn="Ya, Hapus Akun"
+                                                data-confirm-variant="danger"
+                                                data-confirm-icon="fa-trash-can">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn-circle-action text-danger" title="Hapus Akun" style="width: 34px; height: 34px;">
