@@ -107,24 +107,33 @@ class DinsosAksesDanStatusTest extends TestCase
         $this->assertNotNull($laporan->fresh(), 'Laporan PPA tidak boleh terhapus oleh Admin Dinsos.');
     }
 
-    public function test_rujukan_ppa_tidak_bisa_diproses_atau_ditolak_dari_panel_dinsos(): void
+    public function test_rujukan_ppa_terisolasi_penuh_dari_panel_dinsos(): void
     {
         $penanda = 'UJI-RUJUKAN-' . Str::upper(Str::random(8));
         $laporan = $this->buatLaporan('Kekerasan Fisik', null, 'dirujuk', $penanda);
 
+        // Batas privasi penuh: Admin Dinsos tidak dapat melihat maupun mengakses
+        // laporan PPA yang berstatus 'dirujuk' pada daftar, detail, atau aksi Dinsos.
         $this->actingAs($this->dinsos)
-            ->from(route('dinsos.laporan.index'))
+            ->get(route('dinsos.laporan.index'))
+            ->assertOk()
+            ->assertDontSee($laporan->id_laporan, false);
+
+        $this->actingAs($this->dinsos)
+            ->get(route('dinsos.laporan.show', $laporan->id_laporan))
+            ->assertNotFound();
+
+        $this->actingAs($this->dinsos)
             ->put(route('dinsos.laporan.proses', $laporan->id_laporan))
-            ->assertSessionHas('error');
+            ->assertNotFound();
 
         $this->assertSame('dirujuk', $laporan->fresh()->status);
 
         $this->actingAs($this->dinsos)
-            ->from(route('dinsos.laporan.index'))
             ->put(route('dinsos.laporan.tolak', $laporan->id_laporan), [
                 'alasan_penolakan' => 'Uji penolakan rujukan.',
             ])
-            ->assertSessionHas('error');
+            ->assertNotFound();
 
         $this->assertSame('dirujuk', $laporan->fresh()->status);
     }
