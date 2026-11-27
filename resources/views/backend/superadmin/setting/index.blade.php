@@ -36,54 +36,58 @@
             (string) \App\Models\SystemSetting::get($key),
             'uploads/settings/'
         );
+        $allowedTabs = ['general', 'contact', 'hero', 'aplikasi', 'faq', 'beranda', 'footer', 'report', 'security'];
+        $activeSettingTab = in_array(request()->query('tab'), $allowedTabs, true)
+            ? request()->query('tab')
+            : 'general';
     @endphp
 
-    <div class="card p-2">
+    <div class="card p-2" data-reveal style="--d: 60ms;">
         <div class="card-header" style="padding: 8px 8px 0 !important;">
             <!-- Nav Tabs -->
             <ul class="nav nav-tabs flex-wrap" id="settingTabs" role="tablist">
                 <li class="nav-item">
-                    <a class="nav-link active" id="general-tab" data-toggle="tab" href="#general" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'general' ? 'active' : '' }}" id="general-tab" data-toggle="tab" href="#general" role="tab">
                         <i class="fa fa-info-circle me-1"></i> Identitas & Umum
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="contact-tab" data-toggle="tab" href="#contact" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'contact' ? 'active' : '' }}" id="contact-tab" data-toggle="tab" href="#contact" role="tab">
                         <i class="fa fa-phone me-1"></i> Kontak & Hotline
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="hero-tab" data-toggle="tab" href="#hero" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'hero' ? 'active' : '' }}" id="hero-tab" data-toggle="tab" href="#hero" role="tab">
                         <i class="fa fa-image me-1"></i> Beranda: Hero & Tentang
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="aplikasi-tab" data-toggle="tab" href="#aplikasi" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'aplikasi' ? 'active' : '' }}" id="aplikasi-tab" data-toggle="tab" href="#aplikasi" role="tab">
                         <i class="fa fa-mobile-alt me-1"></i> Beranda: Aplikasi
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="faq-tab" data-toggle="tab" href="#faq" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'faq' ? 'active' : '' }}" id="faq-tab" data-toggle="tab" href="#faq" role="tab">
                         <i class="fa fa-question-circle me-1"></i> Beranda: FAQ & Informasi
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="beranda-tab" data-toggle="tab" href="#beranda" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'beranda' ? 'active' : '' }}" id="beranda-tab" data-toggle="tab" href="#beranda" role="tab">
                         <i class="fa fa-map-marker-alt me-1"></i> Beranda: Kontak & Navigasi
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="footer-tab" data-toggle="tab" href="#footer" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'footer' ? 'active' : '' }}" id="footer-tab" data-toggle="tab" href="#footer" role="tab">
                         <i class="fa fa-shoe-prints me-1"></i> Beranda: Footer & Sosmed
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="report-tab" data-toggle="tab" href="#report" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'report' ? 'active' : '' }}" id="report-tab" data-toggle="tab" href="#report" role="tab">
                         <i class="fa fa-file-text me-1"></i> Alur Laporan & SLA
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="security-tab" data-toggle="tab" href="#security" role="tab">
+                    <a class="nav-link {{ $activeSettingTab === 'security' ? 'active' : '' }}" id="security-tab" data-toggle="tab" href="#security" role="tab">
                         <i class="fa fa-shield me-1"></i> Keamanan & Sesi
                     </a>
                 </li>
@@ -95,7 +99,7 @@
 
                 <div class="tab-content" id="settingTabsContent">
                     <!-- TAB 1: IDENTITAS & UMUM -->
-                    <div class="tab-pane fade show active" id="general" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'general' ? 'show active' : '' }}" id="general" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Identitas Aplikasi & Lembaga</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Informasi dasar yang tampil pada aplikasi dan halaman publik.</p>
@@ -153,7 +157,7 @@
                     </div>
 
                     <!-- TAB 2: KONTAK & HOTLINE -->
-                    <div class="tab-pane fade" id="contact" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'contact' ? 'show active' : '' }}" id="contact" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Kontak Layanan Darurat & Pengaduan</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Nomor dan kanal kontak yang digunakan pelapor untuk menghubungi layanan.</p>
@@ -189,7 +193,7 @@
                     </div>
 
                     <!-- TAB 3: BERANDA — HERO & TENTANG -->
-                    <div class="tab-pane fade" id="hero" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'hero' ? 'show active' : '' }}" id="hero" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Bagian Hero & Tentang Kami</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Konten dua bagian pertama halaman utama. Judul hero memakai Nama Instansi dan deskripsi memakai Deskripsi Ringkas Layanan.</p>
@@ -294,7 +298,7 @@
                     </div>
 
                     <!-- TAB 4: BERANDA — APLIKASI -->
-                    <div class="tab-pane fade" id="aplikasi" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'aplikasi' ? 'show active' : '' }}" id="aplikasi" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Bagian Aplikasi Mobile</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Carousel tangkapan layar, daftar fitur, dan tautan unduhan aplikasi.</p>
@@ -441,7 +445,7 @@
                     </div>
 
                     <!-- TAB 5: BERANDA — FAQ & INFORMASI -->
-                    <div class="tab-pane fade" id="faq" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'faq' ? 'show active' : '' }}" id="faq" role="tabpanel">
                         <div class="d-flex flex-wrap justify-content-between align-items-start mb-4">
                             <div>
                                 <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Bagian Pertanyaan Umum & Informasi Terkini</h5>
@@ -542,7 +546,7 @@
                     </div>
 
                     <!-- TAB 6: BERANDA — KONTAK & NAVIGASI -->
-                    <div class="tab-pane fade" id="beranda" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'beranda' ? 'show active' : '' }}" id="beranda" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Bagian Kontak, Jam Buka, Peta & Menu</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Alamat, nomor hotline, dan email diambil dari tab Kontak & Hotline. Tab ini mengatur teks pendukung dan menu navigasi.</p>
@@ -662,7 +666,7 @@
                     </div>
 
                     <!-- TAB 7: BERANDA — FOOTER & SOSMED -->
-                    <div class="tab-pane fade" id="footer" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'footer' ? 'show active' : '' }}" id="footer" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Footer & Media Sosial</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Teks tentang, tautan, dan akun media sosial pada bagian bawah halaman utama.</p>
@@ -814,7 +818,7 @@
                     </div>
 
                     <!-- TAB 8: ALUR LAPORAN & SLA -->
-                    <div class="tab-pane fade" id="report" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'report' ? 'show active' : '' }}" id="report" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Standar Pelayanan & Manajemen Laporan</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Atur target respon, retensi arsip, dan ketersediaan layanan konsultasi.</p>
@@ -844,10 +848,44 @@
                                 </div>
                             </div>
                         </div>
+
+                        <hr class="my-4">
+
+                        <div class="mb-3">
+                            <h6 class="fw-bold text-dark mb-1">Kop &amp; Penandatangan Surat Pengantar Rujukan PPA</h6>
+                            <p class="text-muted mb-0" style="font-size: 0.8rem;">Nilai default ini tampil pada dokumen cetak/PDF Surat Pengantar Rujukan Admin PPA ke instansi mitra.</p>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="fw-bold">Nama Unit UPTD PPA</label>
+                                    <input type="text" name="ppa_unit_name" class="form-control" value="{{ $val('ppa_unit_name') }}" placeholder="UPTD Perlindungan Perempuan dan Anak (PPA)">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="fw-bold">Jabatan Penandatangan</label>
+                                    <input type="text" name="ppa_signer_title" class="form-control" value="{{ $val('ppa_signer_title') }}" placeholder="Kepala UPTD Perlindungan Perempuan dan Anak">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="fw-bold">Nama Pejabat Penandatangan</label>
+                                    <input type="text" name="ppa_signer_name" class="form-control" value="{{ $val('ppa_signer_name') }}" placeholder="Opsional — kosongkan untuk garis tanda tangan manual">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="fw-bold">NIP Penandatangan</label>
+                                    <input type="text" name="ppa_signer_nip" class="form-control" value="{{ $val('ppa_signer_nip') }}" placeholder="Opsional — contoh: 19780512 200501 2 008">
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- TAB 9: KEAMANAN & SESI -->
-                    <div class="tab-pane fade" id="security" role="tabpanel">
+                    <div class="tab-pane fade {{ $activeSettingTab === 'security' ? 'show active' : '' }}" id="security" role="tabpanel">
                         <div class="mb-4">
                             <h5 class="fw-bold text-dark mb-1" style="font-size: 1.02rem;">Kebijakan Sesi & Akses Autentikasi</h5>
                             <p class="text-muted mb-0" style="font-size: 0.82rem;">Pengaturan keamanan sesi login, pembatasan percobaan, dan masa berlaku OTP.</p>
@@ -1014,25 +1052,18 @@
                     form.submit();
                 }
 
-                if (window.Swal) {
-                    Swal.fire({
-                        title: 'Hapus Berita?',
-                        text: 'Berita "' + judul + '" akan dihapus permanen.',
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#059652',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Ya, Hapus',
-                        cancelButtonText: 'Batal',
-                        reverseButtons: true
-                    }).then(function (result) {
-                        if (result.isConfirmed) {
-                            submitForm();
-                        }
-                    });
-                } else if (window.confirm('Hapus berita "' + judul + '"?')) {
-                    submitForm();
-                }
+                window.sentraConfirm({
+                    title: 'Hapus Berita?',
+                    text: 'Berita "' + judul + '" akan dihapus permanen dan tidak dapat dipulihkan.',
+                    variant: 'danger',
+                    icon: 'fa-trash-can',
+                    confirmText: 'Ya, Hapus',
+                    cancelText: 'Batal'
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        submitForm();
+                    }
+                });
             });
         });
     })();
