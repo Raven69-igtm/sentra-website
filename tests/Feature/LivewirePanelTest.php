@@ -281,9 +281,40 @@ class LivewirePanelTest extends TestCase
 
         $this->actingAs($superadmin);
 
+        // Pastikan fungsi confirmSuperadminLogout mengarahkan ke halaman utama (/), bukan /login
+        $html = (string) $this->get(route('superadmin.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(1, preg_match('/function confirmSuperadminLogout\(\)[\s\S]*?<\/script>/', $html, $m));
+        $this->assertStringContainsString("window.location.href = '" . route('index') . "'", $m[0]);
+        $this->assertStringNotContainsString("window.location.href = '" . route('login') . "'", $m[0]);
+
         $this->post(route('logout'))
             ->assertRedirect(route('index'));
 
         $this->assertGuest();
+    }
+
+    public function test_logout_ppa_dan_dinsos_kembali_ke_halaman_utama(): void
+    {
+        foreach (['admin_ppa' => 'admin.ppa@sentra.com', 'admin_dinsos' => 'admin.dinsos@sentra.com'] as $role => $email) {
+            $akun = $this->admin($role, $email);
+            $this->actingAs($akun);
+
+            $home = $role === 'admin_dinsos' ? route('dinsos.dashboard') : route('dashboard');
+            $this->get($home)
+                ->assertOk()
+                ->assertSee("window.location.href = '" . route('index') . "'", false)
+                ->assertDontSee("window.location.href = '" . route('login') . "'", false);
+
+            $this->post(route('logout'))
+                ->assertRedirect(route('index'));
+
+            $this->assertGuest();
+        }
+
+        // Meskipun sesi sudah habis (guest), POST /logout tetap kembali ke halaman utama
+        $this->post(route('logout'))
+            ->assertRedirect(route('index'));
     }
 }
