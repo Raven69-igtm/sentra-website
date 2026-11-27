@@ -162,18 +162,17 @@ class RekapanDinsosTest extends TestCase
         }
     }
 
-    public function test_rujukan_ppa_tetap_terlihat_di_daftar_operasional_dinsos(): void
+    public function test_rujukan_ppa_terisolasi_penuh_dari_panel_operasional_dinsos(): void
     {
-        // forUser() sengaja tidak diubah: rujukan PPA tetap masuk daftar
-        // operasional Dinsos.
-        $this->assertTrue(
+        // Batas privasi penuh PPA <-> Dinsos: laporan PPA yang berstatus 'dirujuk'
+        // tidak boleh terlihat oleh Admin Dinsos di forUser(), rekapan, maupun daftar operasional.
+        $this->assertFalse(
             Laporan::forUser($this->dinsos)
                 ->whereKey($this->ids['ppa_dirujuk'])
                 ->exists(),
-            'Rujukan PPA harus tetap terlihat lewat forUser().'
+            'Rujukan PPA tidak boleh terlihat oleh Admin Dinsos lewat forUser().'
         );
 
-        // Scope rekap Dinsos yang baru justru harus mengecualikannya.
         $this->assertFalse(
             Laporan::forUser($this->dinsos)
                 ->laporanDinsos()
@@ -185,6 +184,6 @@ class RekapanDinsosTest extends TestCase
         $this->actingAs($this->dinsos)
             ->get(route('dinsos.laporan.index'))
             ->assertOk()
-            ->assertSee($this->ids['ppa_dirujuk'], false);
+            ->assertDontSee($this->ids['ppa_dirujuk'], false);
     }
 }
