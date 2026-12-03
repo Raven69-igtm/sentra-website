@@ -56,7 +56,7 @@ class SuperadminDashboardTest extends TestCase
             $response->assertSee($label);
         }
 
-        foreach (['saRoleDonut', 'saRoleDonutDepth', 'sa-health-progress', 'sa-login-list', 'sa-checklist', 'sa-timeline-item', 'ApexCharts'] as $needle) {
+        foreach (['saRoleDonut', 'saRoleDonutDepth', 'saUptimeUsageChart', 'sa-health-progress', 'sa-login-list', 'sa-checklist', 'sa-timeline-item', 'ApexCharts'] as $needle) {
             $response->assertSee($needle, false);
         }
 
@@ -107,6 +107,7 @@ class SuperadminDashboardTest extends TestCase
             'roleChartColors',
             'roleDepthColors',
             'healthOverview',
+            'dailySystemUsage',
             'securityActivityOverview',
         ] as $key) {
             $response->assertViewHas($key);
@@ -215,6 +216,17 @@ class SuperadminDashboardTest extends TestCase
                     && !empty($health['uptime'])
                     && !empty($health['last_backup'])
                     && (is_null($health['storage_percent']) || is_int($health['storage_percent']));
+            })
+            ->assertViewHas('dailySystemUsage', function ($usage) {
+                return is_array($usage)
+                    && count($usage['labels'] ?? []) === 7
+                    && count($usage['hours'] ?? []) === 7
+                    && count($usage['minutes'] ?? []) === 7
+                    && count($usage['formatted'] ?? []) === 7
+                    && is_int($usage['today'] ?? null)
+                    && is_string($usage['today_label'] ?? null)
+                    && is_int($usage['total_7d'] ?? null)
+                    && is_numeric($usage['average'] ?? null);
             })
             ->assertViewHas('securityActivityOverview', function ($security) {
                 return is_int($security['failed_logins_24h'])
