@@ -225,21 +225,62 @@ class PpaLaporanSyncTest extends TestCase
                 ->exists()
         );
 
-        // 6. Admin PPA klik Rujuk (diproses -> dirujuk) -> tetap di /laporan, belum di /laporan_selesai, notif user tercipta
+        // 6. Admin PPA klik Rujuk (diproses -> dirujuk) dengan Modal Form Rujukan (Opsi 1)
+        //    serta validasi wajib isi instansi_tujuan & jenis_layanan.
         $this->putJson("/laporan/{$idLaporan}/rujuk", [], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['instansi_tujuan', 'jenis_layanan']);
+
+        $this->putJson("/laporan/{$idLaporan}/rujuk", [
+            'instansi_tujuan' => 'RSUD / Puskesmas (Layanan Medis & Visum)',
+            'jenis_layanan' => 'Layanan Medis & Visum',
+            'nomor_surat' => '463/01/PPA/2026',
+            'catatan_petugas' => 'Catatan internal rahasia petugas PPA.',
+            'pesan_pelapor' => 'Silakan membawa kartu identitas saat pendampingan visum.',
+        ], ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()
-            ->assertJsonPath('success', true);
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('rujukan_count', 1);
 
         $this->assertDatabaseHas('laporan', [
             'id_laporan' => $idLaporan,
             'status' => 'dirujuk',
         ]);
-        $this->assertTrue(
-            Notifikasi::where('id_akun', $user->id_akun)
-                ->where('tipe', 'user')
-                ->where('judul', "{$idLaporan} - Laporan Dirujuk")
-                ->exists()
-        );
+        $this->assertDatabaseHas('rujukan_laporan', [
+            'id_laporan' => $idLaporan,
+            'instansi_tujuan' => 'RSUD / Puskesmas (Layanan Medis & Visum)',
+            'jenis_layanan' => 'Layanan Medis & Visum',
+            'nomor_surat' => '463/01/PPA/2026',
+        ]);
+
+        // Notifikasi mobile memuat instansi tujuan & pesan pelapor, tanpa catatan internal petugas
+        $notifRujukan = Notifikasi::where('id_akun', $user->id_akun)
+            ->where('tipe', 'user')
+            ->where('judul', "{$idLaporan} - Laporan Dirujuk")
+            ->latest('id_notif')
+            ->first();
+        $this->assertNotNull($notifRujukan);
+        $this->assertStringContainsString('RSUD / Puskesmas (Layanan Medis & Visum)', $notifRujukan->pesan);
+        $this->assertStringContainsString('pendampingan visum', $notifRujukan->pesan);
+        $this->assertStringNotContainsString('Catatan internal rahasia', $notifRujukan->pesan);
+
+        // 6b. Multi-rujukan paralel saat status sudah dirujuk (Instansi Lainnya)
+        $this->putJson("/laporan/{$idLaporan}/rujuk", [
+            'instansi_tujuan' => 'Instansi Lainnya',
+            'instansi_lainnya' => 'Kejaksaan Negeri Nganjuk',
+            'jenis_layanan' => 'Pendampingan Hukum / Pidana',
+            'pesan_pelapor' => 'Berkas pendampingan hukum telah diteruskan.',
+        ], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('rujukan_count', 2);
+
+        // API Mobile trackReport mengembalikan riwayat rujukan tanpa catatan_petugas internal
+        $trackResp = $this->postJson('/api/track-report', ['id_laporan' => $idLaporan])
+            ->assertOk();
+        $rujukanMobile = $trackResp->json('laporan.rujukan');
+        $this->assertCount(2, $rujukanMobile);
+        $this->assertArrayNotHasKey('catatan_petugas', $rujukanMobile[0]);
 
         // Laporan dirujuk tetap tampil di daftar aktif /laporan & belum masuk koleksi /laporan_selesai
         $this->get('/laporan?status=dirujuk')
@@ -272,6 +313,13 @@ class PpaLaporanSyncTest extends TestCase
             ->assertOk()
             ->assertViewHas('laporan', fn ($items) => $items->contains('id_laporan', $idLaporan))
             ->assertSee($idLaporan);
+
+        // Jejak riwayat rujukan tetap tampil permanen di preview meski laporan sudah selesai
+        $this->get("/laporan/preview/{$idLaporan}")
+            ->assertOk()
+            ->assertSee('RIWAYAT RUJUKAN (2)')
+            ->assertSee('RSUD / Puskesmas (Layanan Medis & Visum)')
+            ->assertSee('Kejaksaan Negeri Nganjuk');
     }
 
     public function test_laporan_cepat_anonim_bisa_diterima_tanpa_kirim_notifikasi_ke_guest(): void
@@ -414,5 +462,105 @@ class PpaLaporanSyncTest extends TestCase
         )->pluck('id_laporan')->all();
         $this->assertContains($idPpa, $allList);
         $this->assertContains($idPjsrk, $allList);
+    }
+
+    public function test_track_report_mengisolasi_scope_pjsrk_ppa_melindungi_pii_publik_dan_pesan_404_indonesia(): void
+    {
+        $pemilik = UserMobile::create([
+            'notelp' => '0819' . random_int(10000000, 99999999),
+            'nama' => 'Pelapor Track Uji',
+            'email' => 'track.' . uniqid() . '@contoh.test',
+            'password' => Hash::make('rahasia123'),
+            'role' => 'user',
+            'is_active' => true,
+        ]);
+
+        $tokenPemilik = $pemilik->createToken('mobile', ['mobile'])->plainTextToken;
+
+        // Buat 1 laporan PPA & 1 laporan PJSRK milik akun ini
+        $idPpa = $this->withToken($tokenPemilik)->postJson('/api/post-report', [
+            'kategori' => 'Kekerasan Fisik',
+            'status' => 'dikirim',
+            'detail_pelapor' => [
+                'nik' => '3518000000002222',
+                'nama' => 'Pelapor Rahasia PPA',
+                'alamat' => 'Jl. Rahasia 1',
+                'hubungan_dengan_korban' => 'Orang tua',
+                'no_telp' => '081234567890',
+            ],
+            'detail_penerima_manfaat' => [
+                'nama' => 'Korban Rahasia PPA',
+                'Tempat_lahir' => 'Nganjuk',
+                'tanggal_lahir' => '2012-01-01',
+                'umur' => 14,
+                'jenis_kelamin' => 'Perempuan',
+                'pekerjaan' => 'Pelajar',
+                'agama' => 'Islam',
+                'pendidikan' => 'SMP',
+                'alamat' => 'Jl. Rahasia 1',
+                'hubungan_dengan_terlapor' => 'Tetangga',
+                'notelp' => '081234567891',
+            ],
+            'detail_kasus' => [
+                'tanggal' => '2026-11-27',
+                'waktu_kejadian' => '09:00',
+                'tempat_kejadian' => 'Nganjuk',
+                'kronologi' => 'Kronologi rahasia PPA.',
+            ],
+        ])->assertOk()->json('data.laporan.id_laporan');
+        $this->assertNotEmpty($idPpa);
+
+        $idPjsrk = $this->withToken($tokenPemilik)->postJson('/api/pjsrk/cepat', [
+            'layanan' => 'pengaduan_bencana',
+            'nama' => 'Pelapor Bencana Uji',
+            'telepon' => '081234567892',
+            'lokasi' => 'Kecamatan Kertosono',
+            'jenis' => 'Banjir',
+            'deskripsi' => 'Banjir merendam jalan utama.',
+        ])->assertStatus(201)->json('data.id_laporan');
+
+        // 1. Lacak publik (tanpa login) dengan scope=pjsrk: hanya kembalikan ringkasan aman, laporan = null (tanpa PII)
+        $this->flushHeaders();
+        auth()->forgetGuards();
+        $this->postJson('/api/track-report', [
+            'id_laporan' => strtolower($idPjsrk),
+            'scope' => 'pjsrk',
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('is_owner', false)
+            ->assertJsonPath('ringkasan.id_laporan', $idPjsrk)
+            ->assertJsonPath('ringkasan.layanan_pjsrk', 'pengaduan_bencana')
+            ->assertJsonPath('ringkasan.layanan_label', 'Pengaduan Bencana')
+            ->assertJsonPath('laporan', null);
+
+        // 2. Isolasi privasi: ID PPA TIDAK BOLEH terlacak dari scope=pjsrk, dan ID PJSRK TIDAK BOLEH dari scope=ppa
+        $this->postJson('/api/track-report', [
+            'id_laporan' => $idPpa,
+            'scope' => 'pjsrk',
+        ])->assertStatus(404)
+            ->assertJsonPath('success', false)
+            ->assertJsonFragment(['message' => 'Laporan PJSRK dengan ID tersebut tidak ditemukan. Periksa kembali nomor tiket Anda.']);
+
+        $this->postJson('/api/track-report', [
+            'id_laporan' => $idPjsrk,
+            'scope' => 'ppa',
+        ])->assertStatus(404)
+            ->assertJsonPath('success', false)
+            ->assertJsonFragment(['message' => 'Laporan PPA dengan ID tersebut tidak ditemukan. Periksa kembali nomor tiket Anda.']);
+
+        // 3. ID acak/tidak ada mengembalikan 404 pesan Indonesia (bukan 422 Inggris)
+        $this->postJson('/api/track-report', [
+            'id_laporan' => 'RKN-TIDAK-ADA-999',
+            'scope' => 'pjsrk',
+        ])->assertStatus(404)
+            ->assertJsonFragment(['message' => 'Laporan PJSRK dengan ID tersebut tidak ditemukan. Periksa kembali nomor tiket Anda.']);
+
+        // 4. Pemilik laporan yang login (Bearer token) tetap memperoleh is_owner=true dan objek laporan lengkap
+        $this->withToken($tokenPemilik)->postJson('/api/track-report', [
+            'id_laporan' => $idPjsrk,
+            'scope' => 'pjsrk',
+        ])->assertOk()
+            ->assertJsonPath('is_owner', true)
+            ->assertJsonPath('laporan.id_laporan', $idPjsrk);
     }
 }
