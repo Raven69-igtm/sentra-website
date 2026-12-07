@@ -1,0 +1,166 @@
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Reverse Proxy Web & WebSocket (HTTPS/WSS otomatis saat APP_DOMAIN diisi)
+  # ----------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    container_name: sentra-caddy
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8088}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    environment:
+      APP_DOMAIN: "${APP_DOMAIN:-:80}"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - app_public:/var/www/html/public:ro
+      - sentra_uploads:/var/www/html/public/uploads:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+      - ws
+    networks:
+      - sentra-net
+
+  # ----------------------------------------------------------------------------
+  # 2. Laravel 12 Web Admin (Livewire) + REST API Mobile (Sanctum + Socialite)
+  # ----------------------------------------------------------------------------
+  app:
+    image: sentra-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sentra-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      WS_HOST: ws
+      WS_PORT: 3021
+    volumes:
+      - sentra_storage:/var/www/html/storage
+      - sentra_uploads:/var/www/html/public/uploads
+      - app_public:/var/www/html/public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sentra-net
+
+  # ----------------------------------------------------------------------------
+  # 3. Node.js WebSocket Server (Chat Konsultasi Realtime)
+  # ----------------------------------------------------------------------------
+  ws:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ws
+    container_name: sentra-ws
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      WS_HOST: 0.0.0.0
+      WS_PORT: 3021
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sentra-net
+
+  # ----------------------------------------------------------------------------
+  # 4. Laravel Queue Worker (Pengiriman background job & notifikasi)
+  # ----------------------------------------------------------------------------
+  queue:
+    image: sentra-app:local
+    pull_policy: never
+    container_name: sentra-queue
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+    volumes:
+      - sentra_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    networks:
+      - sentra-net
+
+  # ----------------------------------------------------------------------------
+  # 5. MySQL 8.0 Database (Terisolasi di jaringan internal, aman dari publik)
+  # ----------------------------------------------------------------------------
+  db:
+    image: mysql:8.0
+    container_name: sentra-db
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE:-sentra}"
+      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD:-root}"
+      TZ: Asia/Jakarta
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backup:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - sentra-net
+
+  # ----------------------------------------------------------------------------
+  # 6A. GRATIS Online Instan Tanpa Akun (Quick Tunnel -> https://*.trycloudflare.com)
+  # Jalankan dengan: docker compose --profile tunnel-quick up -d --build
+  # ----------------------------------------------------------------------------
+  tunnel-quick:
+    image: cloudflare/cloudflared:latest
+    container_name: sentra-tunnel-quick
+    profiles: ["tunnel-quick"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://caddy:80
+    depends_on:
+      - caddy
+    networks:
+      - sentra-net
+
+  # ----------------------------------------------------------------------------
+  # 6B. GRATIS Online Domain Tetap (Cloudflare Zero Trust Named Tunnel)
+  # Isi CLOUDFLARE_TUNNEL_TOKEN di .env lalu jalankan:
+  # docker compose --profile tunnel up -d --build
+  # ----------------------------------------------------------------------------
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: sentra-tunnel
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - caddy
+    networks:
+      - sentra-net
+
+networks:
+  sentra-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  sentra_storage:
+  sentra_uploads:
+  app_public:
+  caddy_data:
+  caddy_config:
