@@ -2,149 +2,75 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ActivityLog;
 use App\Models\Informasi;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
+/**
+ * Endpoint publik untuk aplikasi mobile.
+ *
+ * Pengelolaan berita sudah dipindahkan ke halaman Settings Superadmin
+ * (SuperadminInformasiController). Controller ini sengaja hanya menyisakan
+ * endpoint baca agar aplikasi masyarakat tetap dapat menampilkan informasi.
+ */
 class InformasiController extends Controller
 {
-    /**
-     * Menampilkan halaman informasi dengan daftar informasi
-     */
-    public function index()
-    {
-        $informasiList = Informasi::all();
-        return view('backend.layout.page_admin.informasi', compact('informasiList'));
-    }
-
-    /**
-     * Menyimpan informasi baru
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'judul' => 'required|max:100',
-            'deskripsi' => 'required',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
-        ]);
-
-        $data = [
-            'judul' => $request->judul,
-            'deskripsi' => $request->deskripsi
-        ];
-
-        // Proses upload gambar
-        if ($request->hasFile('gambar')) {
-            $gambar = $request->file('gambar');
-            $namaGambar = Str::slug($request->judul) . '-' . time() . '.' . $gambar->getClientOriginalExtension();
-            $gambar->move(public_path('uploads/informasi'), $namaGambar);
-            $data['gambar'] = $namaGambar;
-        }
-
-        // Simpan informasi
-        Informasi::create($data);
-
-        // Audit: unggah dokumen (jika ada gambar) atau perubahan data.
-        if (isset($data['gambar'])) {
-            ActivityLog::record('dokumen', "Mengunggah gambar informasi \"{$request->judul}\" ({$data['gambar']}).", 'informasi', $data['gambar']);
-        }
-        ActivityLog::record('data', "Menambahkan informasi publik \"{$request->judul}\".", 'informasi');
-
-        return redirect()->route('informasi.index')
-            ->with('success', 'Informasi berhasil ditambahkan');
-    }
-
-    /**
-     * Menampilkan form edit informasi
-     */
-    public function edit($id)
-    {
-        $informasi = Informasi::findOrFail($id);
-        $informasiList = Informasi::all();
-        return view('backend.layout.page_admin.informasi', compact('informasi', 'informasiList'));
-    }
-
-    public function update(Request $request, $id)
-    {
-
-        $request->validate([
-            'judul' => 'required|max:100',
-            'deskripsi' => 'required',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
-        ]);
-
-        // Cari informasi yang akan diupdate
-        $informasi = Informasi::findOrFail($id);
-
-        // Inisialisasi data update
-        $data = [
-            'judul' => $request->judul,
-            'deskripsi' => $request->deskripsi
-        ];
-
-        // Proses upload gambar baru
-        if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada
-            if ($informasi->gambar && File::exists(public_path('uploads/informasi/' . $informasi->gambar))) {
-                File::delete(public_path('uploads/informasi/' . $informasi->gambar));
-            }
-
-            // Upload gambar baru
-            $gambar = $request->file('gambar');
-            $namaGambar = Str::slug($request->judul) . '-' . time() . '.' . $gambar->getClientOriginalExtension();
-            $gambar->move(public_path('uploads/informasi'), $namaGambar);
-            $data['gambar'] = $namaGambar;
-        }
-
-        // Update informasi
-        $informasi->update($data);
-
-        // Audit: unggah dokumen (jika ada gambar baru) atau perubahan data.
-        if (isset($data['gambar'])) {
-            ActivityLog::record('dokumen', "Mengunggah gambar informasi \"{$request->judul}\" ({$data['gambar']}).", 'informasi', $data['gambar']);
-        }
-        ActivityLog::record('data', "Memperbarui informasi publik \"{$request->judul}\".", 'informasi');
-
-        return redirect()->route('informasi.index')
-            ->with('success', 'Informasi berhasil diperbarui');
-    }
     public function apiIndex()
     {
-        $informasiList = Informasi::all()->map(function ($informasi) {
-            return [
-                'id' => $informasi->id,
-                'judul' => $informasi->judul,
-                'deskripsi' => $informasi->deskripsi,
-                'gambar' => $informasi->gambar ? asset('uploads/informasi/' . $informasi->gambar) : null,
-            ];
-        });
+        // Urutkan dari yang terbaru agar mobile sama dengan section
+        // "Informasi Terkini" di halaman utama (LandingPageController).
+        $informasiList = Informasi::orderByDesc('created_at')->get()
+            ->map(function ($informasi) {
+                $createdAt = $informasi->created_at;
+
+                return [
+                    'id' => $informasi->id_informasi,
+                    'judul' => $informasi->judul,
+                    'deskripsi' => $informasi->deskripsi,
+                    'gambar' => $informasi->gambar
+                        ? asset('uploads/informasi/' . $informasi->gambar)
+                        : null,
+                    // URL gambar melalui endpoint API. Lebih aman dipakai
+                    // mobile karena ikut origin API yang sedang dipakai dan
+                    // membawa header CORS (file statis belum tentu memilikinya).
+                    'gambar_url' => $informasi->gambar
+                        ? url('/api/informasi/' . $informasi->id_informasi . '/gambar')
+                        : null,
+                    // Tanggal & waktu dipakai kartu informasi di aplikasi
+                    // mobile. Sebelumnya field ini tidak dikirim sehingga
+                    // selalu tampil "Tanggal/Waktu Tidak Tersedia".
+                    'tanggal' => $createdAt
+                        ? $createdAt->copy()->locale('id')->translatedFormat('d F Y')
+                        : null,
+                    'waktu' => $createdAt
+                        ? $createdAt->copy()->locale('id')->diffForHumans()
+                        : null,
+                ];
+            });
 
         return response()->json([
             'status' => 'success',
-            'data' => $informasiList
+            'data' => $informasiList,
         ]);
     }
 
     /**
-     * Menghapus informasi
+     * Sajikan gambar informasi lewat API agar klien mobile tidak bergantung
+     * pada host/static file yang belum tentu sama dengan origin API.
      */
-    public function destroy($id)
+    public function gambar(Informasi $informasi)
     {
-        $informasi = Informasi::findOrFail($id);
-
-        // Hapus gambar terkait jika ada
-        if ($informasi->gambar && File::exists(public_path('uploads/informasi/' . $informasi->gambar))) {
-            File::delete(public_path('uploads/informasi/' . $informasi->gambar));
+        if (! $informasi->gambar) {
+            abort(404);
         }
 
-        // Hapus data informasi
-        $informasi->delete();
+        $path = public_path('uploads/informasi/' . $informasi->gambar);
 
-        ActivityLog::record('data', "Menghapus informasi publik \"{$informasi->judul}\".", 'informasi');
+        if (! is_file($path)) {
+            abort(404);
+        }
 
-        return redirect()->route('informasi.index')
-            ->with('success', 'Informasi berhasil dihapus');
+        return response()->file($path, [
+            'Access-Control-Allow-Origin' => '*',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 }

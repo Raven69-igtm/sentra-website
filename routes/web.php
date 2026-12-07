@@ -4,9 +4,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\LaporanCepatController;
 use App\Http\Controllers\RekapanController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\InformasiAnakController;
 use App\Http\Controllers\GantiSandiController;
 use App\Http\Controllers\Auth\LoginController;
@@ -19,11 +19,12 @@ use App\Http\Controllers\Superadmin\SuperadminDashboardController;
 use App\Http\Controllers\Superadmin\SuperadminAkunController;
 use App\Http\Controllers\Superadmin\SuperadminRoleController;
 use App\Http\Controllers\Superadmin\SuperadminSettingController;
+use App\Http\Controllers\Superadmin\SuperadminInformasiController;
 use App\Http\Controllers\Superadmin\SuperadminProfileController;
 use App\Http\Controllers\Superadmin\SuperadminAuditController;
 use App\Http\Controllers\DinsosDashboardController;
 use App\Http\Controllers\DinsosLaporanController;
-use App\Models\ActivityLog;
+use App\Http\Controllers\DinsosLaporanCepatController;
 
 // =======================
 // ROUTE GUEST (BELUM LOGIN)
@@ -64,18 +65,19 @@ Route::controller(LaporanController::class)->middleware('role:admin')->group(fun
     Route::put('/laporan/{id}', 'update')->name('laporan.update');
     Route::delete('/laporan/{id}', 'destroy')->name('laporan.destroy');
     Route::put('/laporan/proseskan/{id}', 'proseskan')->name('laporan.proseskan');
+    Route::put('/laporan/{id}/terima', 'terima')->name('laporan.terima');
     Route::put('/laporan/{id}/selesai', 'selesai')->name('laporan.selesai');
     Route::put('/laporan/{id}/rujuk', 'rujuk')->name('laporan.rujuk');
 });
 
-    // Informasi (pengelolaan konten publik oleh admin instansi)
-    Route::controller(InformasiController::class)->middleware('role:admin')->group(function () {
-        Route::get('/informasi', 'index')->name('informasi.index');
-        Route::post('/informasi', 'store')->name('informasi.store');
-        Route::get('/informasi/{id}/edit', 'edit')->name('informasi.edit');
-        Route::put('/informasi/{id}', 'update')->name('informasi.update');
-        Route::delete('/informasi/{id}', 'destroy')->name('informasi.destroy');
-    });
+// Laporan Cepat (laporan dari fitur "Laporan Cepat" mobile — khusus Admin PPA).
+// Sengaja berupa route halaman sendiri, bukan filter/tab di /laporan.
+// Middleware role:admin sama seperti modul operasional lain; Admin Dinsos
+// dialihkan oleh controller, superadmin ditolak middleware.
+Route::controller(LaporanCepatController::class)->middleware('role:admin')->group(function () {
+    Route::get('/laporan-cepat', 'index')->name('laporan_cepat');
+    Route::get('/laporan-cepat/{id}', 'show')->name('laporan_cepat.show');
+});
 
     // Informasi Anak (data dalam laporan — bukan milik superadmin)
     Route::delete('/anak/{id}', [InformasiAnakController::class, 'destroy'])
@@ -94,10 +96,6 @@ Route::controller(LaporanController::class)->middleware('role:admin')->group(fun
         Route::get('/count', 'getCount')->name('admin.notifikasi.count');
         Route::post('/{id}/read', 'markAsRead')->name('admin.notifikasi.mark-read');
         Route::post('/{id_notif}/terima-laporan/{id_laporan}', 'terimaLaporan')->name('admin.notifikasi.terima-laporan');
-
-        // Route untuk AJAX
-        Route::get('/notifikasi/count', 'getCount')->name('notifikasi.count');
-        Route::get('/notifikasi/get', 'getNotifikasi')->name('notifikasi.get');
     });
 
     // Ganti Password (Dari dalam aplikasi)
@@ -108,7 +106,8 @@ Route::controller(LaporanController::class)->middleware('role:admin')->group(fun
     });
     Route::post('/password/close-modal', [GantiSandiController::class, 'closeModal'])->name('password.close-modal');
 
-    // Chat Konsultasi
+    // Chat Konsultasi (khusus Admin PPA). Admin Dinsos dialihkan ke dashboard
+    // oleh ChatController; endpoint mobile /api/chats tidak terpengaruh.
     Route::controller(ChatController::class)->prefix('chat')->group(function () {
         Route::get('/', 'index')->name('chat.index');
         Route::post('/send', 'send')->name('chat.send');
@@ -126,6 +125,13 @@ Route::controller(LaporanController::class)->middleware('role:admin')->group(fun
             Route::get('/dashboard', [DinsosDashboardController::class, 'index'])->name('dashboard');
 
             Route::get('/laporan', [DinsosLaporanController::class, 'index'])->name('laporan.index');
+
+            // Laporan Cepat PJSRK (form ringkas dari menu Pelaporan Cepat mobile).
+            // Halaman sendiri, bukan filter/tab di Laporan PJSRK, karena isinya
+            // hanya data pelapor + kasus tanpa detail_pjsrk.
+            Route::get('/laporan-cepat', [DinsosLaporanCepatController::class, 'index'])->name('laporan_cepat');
+            Route::get('/laporan-cepat/{id}', [DinsosLaporanCepatController::class, 'show'])->name('laporan_cepat.show');
+
             Route::get('/layanan/{layanan}', [DinsosLaporanController::class, 'layanan'])->name('layanan');
             Route::get('/laporan/{id}', [DinsosLaporanController::class, 'show'])->name('laporan.show');
             Route::put('/laporan/{id}/verifikasi', [DinsosLaporanController::class, 'verifikasi'])->name('laporan.verifikasi');
@@ -143,14 +149,19 @@ Route::controller(LaporanController::class)->middleware('role:admin')->group(fun
         // Akun
         Route::post('/akun/{id}/reset-password', [SuperadminAkunController::class, 'resetPassword'])->name('akun.reset-password');
         Route::post('/akun/{id}/toggle-status', [SuperadminAkunController::class, 'toggleStatus'])->name('akun.toggle-status');
-        Route::resource('akun', SuperadminAkunController::class);
+        Route::resource('akun', SuperadminAkunController::class)->except(['show']);
 
         // Role & Permission
-        Route::resource('roles', SuperadminRoleController::class);
+        Route::resource('roles', SuperadminRoleController::class)->except(['show']);
 
         // Konfigurasi Sistem
         Route::get('/settings', [SuperadminSettingController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SuperadminSettingController::class, 'update'])->name('settings.update');
+
+        // Berita "Informasi Terkini" halaman utama (dikelola dari halaman Settings)
+        Route::post('/settings/informasi', [SuperadminInformasiController::class, 'store'])->name('informasi.store');
+        Route::put('/settings/informasi/{informasi}', [SuperadminInformasiController::class, 'update'])->name('informasi.update');
+        Route::delete('/settings/informasi/{informasi}', [SuperadminInformasiController::class, 'destroy'])->name('informasi.destroy');
 
         // Profil pribadi superadmin (nama/email/no. HP + ganti password).
         // Role & status sengaja tidak dapat diubah dari sini.
@@ -165,7 +176,9 @@ Route::controller(LaporanController::class)->middleware('role:admin')->group(fun
 
     // Logout
     Route::post('/logout', function () {
-        ActivityLog::record('logout', 'Logout dari panel sistem.');
+        if (Auth::check()) {
+            Auth::user()->forceFill(['last_logout_at' => now()])->save();
+        }
 
         Auth::logout();
         request()->session()->invalidate();

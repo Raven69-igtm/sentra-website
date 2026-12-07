@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -34,6 +35,77 @@ class Laporan extends Model
         'permasalahan_sosial' => 'Permasalahan Sosial',
     ];
 
+    /**
+     * Pilihan baku form PPA — diselaraskan 100% dengan aplikasi Mobile
+     * (`lib/features/report/views/report_screen.dart`).
+     */
+    public const HUBUNGAN_KORBAN_OPTIONS = [
+        'Pelapor / Korban',
+        'Orang tua',
+        'Wali',
+        'Keluarga',
+        'Saudara',
+        'Teman',
+        'Lainnya',
+    ];
+
+    public const JENIS_KELAMIN_OPTIONS = [
+        'Laki-laki',
+        'Perempuan',
+    ];
+
+    public const AGAMA_OPTIONS = [
+        'Islam',
+        'Kristen',
+        'Katolik',
+        'Hindu',
+        'Buddha',
+        'Konghucu',
+        'Lainnya',
+    ];
+
+    public const PENDIDIKAN_PENERIMA_OPTIONS = [
+        'Tidak Sekolah',
+        'SD',
+        'SMP',
+        'SMA',
+        'Diploma',
+        'S1',
+        'S2',
+        'S3',
+        'Lainnya',
+    ];
+
+    public const PENDIDIKAN_ANAK_OPTIONS = [
+        'Tidak Sekolah',
+        'PAUD',
+        'TK',
+        'SD',
+        'SMP',
+        'SMA',
+        'Lainnya',
+    ];
+
+    public const STATUS_ANAK_OPTIONS = [
+        'Anak Kandung',
+        'Anak Angkat',
+    ];
+
+    /**
+     * Laporan yang termasuk kategori PPA, termasuk laporan mobile yang
+     * tersimpan dengan kategori 'unset' dan belum memiliki layanan PJSRK.
+     */
+    public function scopePpa(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->whereIn('kategori', self::PPA_CATEGORIES)
+                ->orWhere(function (Builder $mobile) {
+                    $mobile->where('kategori', 'unset')
+                        ->whereNull('layanan_pjsrk');
+                });
+        });
+    }
+
     protected $fillable = [
         'id_laporan',
         'id_akun',
@@ -44,6 +116,26 @@ class Laporan extends Model
         'status',
         'alasan_penolakan',
     ];
+
+    public function akun()
+    {
+        return $this->belongsTo(Akun::class, 'id_akun', 'id_akun');
+    }
+
+    /**
+     * True bila laporan dikirim tanpa login (Laporan Cepat anonim) dan
+     * tercatat di akun penampung `guest` (`anonim@sentra.local`).
+     */
+    public function isAnonim(): bool
+    {
+        $akun = $this->relationLoaded('akun') ? $this->akun : $this->akun()->first();
+        if (! $akun) {
+            return true;
+        }
+
+        return ($akun->role ?? null) === 'guest'
+            || ($akun->email ?? null) === 'anonim@sentra.local';
+    }
 
     public function detail_pelapor()
     {
@@ -68,9 +160,70 @@ class Laporan extends Model
         return $this->hasOne(DetailKasus::class, 'id_laporan', 'id_laporan');
     }
 
+    // Detail khusus laporan PJSRK (bencana/rehabilitasi/permasalahan sosial).
+    // Relasi ini dipakai DinsosLaporanController untuk menampilkan badge layanan,
+    // lokasi, dan status rahasia pada daftar serta detail laporan Dinsos.
     public function detail_pjsrk()
     {
         return $this->hasOne(DetailPjsrk::class, 'id_laporan', 'id_laporan');
+    }
+
+    /**
+     * Laporan yang dikirim lewat fitur "Laporan Cepat" di mobile.
+     *
+     * Alur data: mobile (PppaQuickReportScreen) → POST /api/laporan-cepat →
+     * LaporanControllerMobile::quickAccess. Endpoint itu selalu menulis
+     * kategori 'unset', layanan_pjsrk NULL, dan TIDAK membuat penerima
+     * manfaat. Laporan PPA biasa (POST /api/post-report) selalu membuat
+     * penerima manfaat, sehingga kombinasi berikut memisahkan keduanya.
+     *
+     * Dipakai bersama forUser() agar tetap terbatas pada instansi PPA.
+     */
+    public function scopeLaporanCepat($query)
+    {
+        return $query->where('kategori', 'unset')
+            ->whereNull('layanan_pjsrk')
+            ->whereDoesntHave('detail_penerima_manfaat');
+    }
+
+    /**
+     * Laporan yang dikirim lewat form "Laporan Cepat" layanan PJSRK di mobile.
+     *
+     * Alur data: mobile (FormBencanaAlam/FormRehabilitasiSosial/
+     * FormPermasalahanSosial) → POST /api/pjsrk/cepat →
+     * PjsrkControllerMobile::storeCepat.
+     *
+     * Penanda sumbernya: layanan_pjsrk terisi TAPI tidak ada baris
+     * detail_pjsrk. Alur PJSRK lengkap (3 langkah) selalu membuat
+     * detail_pjsrk, sedangkan form cepat hanya mengirim data pelapor +
+     * detail kasus. Laporan cepat PPA tidak ikut karena layanan_pjsrk NULL.
+     *
+     * Dipakai bersama forUser() agar tetap terbatas pada instansi Dinsos.
+     */
+    public function scopeLaporanCepatPjsrk($query)
+    {
+        return $query->whereNotNull('layanan_pjsrk')
+            ->whereDoesntHave('detail_pjsrk');
+    }
+
+    /**
+     * Laporan yang berasal dari Dinsos sendiri: layanan PJSRK atau kategori
+     * legacy Dinsos. Laporan PPA yang berstatus 'dirujuk' TIDAK termasuk,
+     * sehingga rekap Dinsos tidak memuat data PPA.
+     *
+     * Dipakai khusus untuk Rekapan. Jangan dipakai sebagai pengganti
+     * forUser() pada daftar operasional — daftar operasional tetap harus
+     * menampilkan rujukan dari PPA.
+     */
+    public function scopeLaporanDinsos($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereIn('layanan_pjsrk', array_keys(self::LAYANAN_PJSRK))
+                ->orWhere(function ($legacy) {
+                    $legacy->whereNull('layanan_pjsrk')
+                        ->whereIn('kategori', self::DINSOS_CATEGORIES);
+                });
+        });
     }
 
     public function scopeForUser($query, $user)
@@ -81,8 +234,9 @@ class Laporan extends Model
         }
 
         if (method_exists($user, 'isAdminPPA') && $user->isAdminPPA()) {
-            return $query->where(function ($scope) {
-                $scope->whereIn('kategori', self::PPA_CATEGORIES)
+            return $query->where(function ($q) {
+                $q->whereIn('kategori', self::PPA_CATEGORIES)
+                    // Laporan dari form PPA mobile belum memilih kategori.
                     ->orWhere(function ($mobile) {
                         $mobile->where('kategori', 'unset')
                             ->whereNull('layanan_pjsrk');

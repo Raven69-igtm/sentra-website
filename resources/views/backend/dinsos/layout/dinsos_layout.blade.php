@@ -17,19 +17,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('admin/assets_dinsos/css/dinsos.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/assets_dinsos/css/dinsos.css') }}?v={{ filemtime(public_path('admin/assets_dinsos/css/dinsos.css')) }}">
 
     @include('backend.layout.page_admin.reset_password.styles')
+    @livewireStyles
     @stack('styles')
 </head>
 
 <body class="dinsos-body">
     @php
-        $notifQuery = \App\Models\Notifikasi::where('id_akun', Auth::id())
-            ->where('tipe', 'admin')
-            ->where('status', 'terkirim');
-        $notifCount = (clone $notifQuery)->count();
-        $notifItems = (clone $notifQuery)->latest('created_at')->limit(5)->get();
         $activeLayanan = request()->routeIs('dinsos.layanan')
             ? str_replace('-', '_', (string) request()->route('layanan'))
             : null;
@@ -49,7 +45,7 @@
                 </div>
                 <div>
                     <span class="dinsos-brand-title">{{ \App\Models\SystemSetting::get('app_name', 'SENTRA') }} DINSOS</span>
-                    <span class="dinsos-brand-sub">{{ \App\Models\SystemSetting::get('instansi_name', 'Dinas Sosial PPPA') }}</span>
+                    <span class="dinsos-brand-sub">{{ \App\Models\SystemSetting::get('instansi_name', 'Dinas Sosial Nganjuk') }}</span>
                 </div>
             </div>
 
@@ -88,14 +84,6 @@
                 <i class="fa-regular fa-rectangle-list"></i>
                 <span>Rekapan</span>
             </a>
-            <a href="{{ route('informasi.index') }}" class="dinsos-menu-item">
-                <i class="fa-regular fa-circle-info"></i>
-                <span>Informasi</span>
-            </a>
-            <a href="{{ route('chat.index') }}" class="dinsos-menu-item">
-                <i class="fa-regular fa-comment-dots"></i>
-                <span>Chat</span>
-            </a>
         </aside>
 
         <div class="dinsos-main">
@@ -105,30 +93,7 @@
                 </button>
 
                 <div class="dinsos-topbar-right">
-                    <div class="dinsos-profile">
-                        <button type="button" class="dinsos-icon-btn" id="notifToggle" aria-label="Notifikasi">
-                            <i class="fa-regular fa-bell"></i>
-                            @if ($notifCount > 0)
-                                <span class="dinsos-notif-dot">{{ $notifCount > 9 ? '9+' : $notifCount }}</span>
-                            @endif
-                        </button>
-                        <div class="dinsos-notif-panel" id="notifPanel">
-                            <div class="dinsos-notif-head">
-                                <span>Notifikasi</span>
-                                <span class="dinsos-badge is-waiting">{{ $notifCount }} baru</span>
-                            </div>
-                            @forelse ($notifItems as $notif)
-                                <div class="dinsos-notif-item">
-                                    <strong>{{ $notif->judul }}</strong>
-                                    <span>{{ $notif->pesan }}</span>
-                                </div>
-                            @empty
-                                <div class="dinsos-notif-item">
-                                    <span>Tidak ada notifikasi baru.</span>
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
+                    <livewire:notifikasi-bell variant="dinsos" />
 
                     <div class="dinsos-profile">
                         <button type="button" class="dinsos-profile-btn" id="profileToggle">
@@ -199,8 +164,6 @@
             const hamburger = document.getElementById('dinsosHamburger');
             const pjserkToggle = document.getElementById('pjserkToggle');
             const pjserkGroup = document.getElementById('pjserkGroup');
-            const notifToggle = document.getElementById('notifToggle');
-            const notifPanel = document.getElementById('notifPanel');
             const profileToggle = document.getElementById('profileToggle');
             const profileDropdown = document.getElementById('profileDropdown');
 
@@ -230,8 +193,7 @@
                 togglePanel(notifPanel);
             });
 
-            profileToggle?.addEventListener('click', function (event) {
-                event.stopPropagation();
+            profileToggle?.addEventListener('click', function (event) {                event.stopPropagation();
                 togglePanel(profileDropdown);
             });
 
