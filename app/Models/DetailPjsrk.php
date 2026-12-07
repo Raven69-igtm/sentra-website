@@ -83,11 +83,26 @@ class DetailPjsrk extends Model
 
     public function getFotoUrlsAttribute(): array
     {
-        $files = $this->foto ?? [];
+        $files = $this->foto;
 
-        return array_map(
-            fn ($file) => asset("uploads/pjsrk/{$this->id_laporan}/{$file}"),
-            $files
-        );
+        if (!is_array($files)) {
+            return [];
+        }
+
+        $urls = [];
+
+        foreach ($files as $file) {
+            if (!is_string($file) || trim($file) === '') {
+                continue;
+            }
+
+            // Selalu dikirim sebagai array JSON dengan key berurutan,
+            // bukan objek, meski key kolom foto tidak berurutan.
+            $urls[] = asset(
+                'uploads/pjsrk/' . $this->id_laporan . '/' . basename($file)
+            );
+        }
+
+        return $urls;
     }
 }

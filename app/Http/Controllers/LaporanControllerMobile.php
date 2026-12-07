@@ -344,8 +344,12 @@ class LaporanControllerMobile extends Controller
     }
     public function Search(Request $request)
     {
-        $keyword = $request->query('keyword');
+        $keyword = trim((string) $request->query('keyword', ''));
         $idAkun = $request->query('id_akun');
+
+        if ($keyword === '') {
+            return response()->json([]);
+        }
 
         $laporan = LaporanMobile::with([
             'detailPelapor',
