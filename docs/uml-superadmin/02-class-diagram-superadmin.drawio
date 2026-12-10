@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-06T12:55:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="class_superadmin" name="Class Diagram - Superadmin (OOP)">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1540" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="class_superadmin_v2" value="&lt;b&gt;Role&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="35" width="340" height="220" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v3" value="- id : bigint&lt;br/&gt;- name : string&lt;br/&gt;- display_name : string&lt;br/&gt;- description : string&lt;br/&gt;- is_system : boolean" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v2">
+          <mxGeometry x="0" y="30" width="340" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v4" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v2">
+          <mxGeometry x="0" y="122" width="340" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v5" value="+ create(data) : Role&lt;br/&gt;+ update(data) : bool&lt;br/&gt;+ delete() : bool&lt;br/&gt;+ syncPermissions(ids) : void&lt;br/&gt;+ getPermissions() : Permission[]" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v2">
+          <mxGeometry x="0" y="128" width="340" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v6" value="&lt;b&gt;Permission&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="585" y="55" width="360" height="156" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v7" value="- id : bigint&lt;br/&gt;- name : string&lt;br/&gt;- display_name : string&lt;br/&gt;- group : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v6">
+          <mxGeometry x="0" y="30" width="360" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v8" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v6">
+          <mxGeometry x="0" y="106" width="360" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v9" value="+ getRoles() : Role[]&lt;br/&gt;+ getByRole(roleName) : Permission[]" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v6">
+          <mxGeometry x="0" y="112" width="360" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v10" value="&lt;b&gt;ActivityLog&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="35" width="360" height="268" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v11" value="- id : bigint&lt;br/&gt;- akun_id : bigint&lt;br/&gt;- nama : string&lt;br/&gt;- role : string&lt;br/&gt;- instansi : string&lt;br/&gt;- activity_type : string&lt;br/&gt;- module : string&lt;br/&gt;- description : text&lt;br/&gt;- status : string&lt;br/&gt;- ip_address : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v10">
+          <mxGeometry x="0" y="30" width="360" height="172" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v12" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v10">
+          <mxGeometry x="0" y="202" width="360" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v13" value="&lt;u&gt;+ record(type, desc, mod, ref, st) : void&lt;/u&gt;&lt;br/&gt;+ filter(criteria) : ActivityLog[]&lt;br/&gt;+ findDetail(id) : ActivityLog" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v10">
+          <mxGeometry x="0" y="208" width="360" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v14" value="&lt;b&gt;Session&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="340" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v15" value="- id : string&lt;br/&gt;- user_id : bigint&lt;br/&gt;- ip_address : string&lt;br/&gt;- user_agent : text&lt;br/&gt;- last_activity : int" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v14">
+          <mxGeometry x="0" y="30" width="340" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v16" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v14">
+          <mxGeometry x="0" y="122" width="340" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v17" value="+ getActiveSessions() : Session[]&lt;br/&gt;+ revoke(sessionId) : bool&lt;br/&gt;+ revokeOthers(currentId) : int" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v14">
+          <mxGeometry x="0" y="128" width="340" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v18" value="&lt;b&gt;Akun&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="585" y="335" width="360" height="412" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v19" value="- id_akun : bigint&lt;br/&gt;- kode_akun : string&lt;br/&gt;- nama : string&lt;br/&gt;- email : string&lt;br/&gt;- notelp : string&lt;br/&gt;- password : string&lt;br/&gt;- role : string&lt;br/&gt;- is_active : boolean&lt;br/&gt;- avatar : string&lt;br/&gt;- last_login_at : datetime&lt;br/&gt;- last_login_ip : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v18">
+          <mxGeometry x="0" y="30" width="360" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v20" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v18">
+          <mxGeometry x="0" y="218" width="360" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v21" value="+ login(email, password) : bool&lt;br/&gt;+ logout() : void&lt;br/&gt;+ isSuperAdmin() : bool&lt;br/&gt;+ canAccessWeb() : bool&lt;br/&gt;+ hasPermission(perm) : bool&lt;br/&gt;+ toggleStatus() : bool&lt;br/&gt;+ resetPassword(newPw) : bool&lt;br/&gt;+ updateProfile(data) : bool&lt;br/&gt;+ revokeAccessTokens() : void&lt;br/&gt;- encryptNotelp(val) : string&lt;br/&gt;- hashPassword(val) : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v18">
+          <mxGeometry x="0" y="224" width="360" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v22" value="&lt;b&gt;PersonalAccessToken&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="410" width="360" height="204" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v23" value="- id : bigint&lt;br/&gt;- tokenable_type : string&lt;br/&gt;- tokenable_id : bigint&lt;br/&gt;- name : string&lt;br/&gt;- last_used_at : datetime&lt;br/&gt;- expires_at : datetime" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v22">
+          <mxGeometry x="0" y="30" width="360" height="108" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v24" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v22">
+          <mxGeometry x="0" y="138" width="360" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v25" value="+ getAllTokens() : PersonalAccessToken[]&lt;br/&gt;+ revoke(tokenId) : bool&lt;br/&gt;+ pruneExpired() : int" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v22">
+          <mxGeometry x="0" y="144" width="360" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v26" value="&lt;b&gt;SystemSetting&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="820" width="340" height="236" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v27" value="- id : bigint&lt;br/&gt;- key : string&lt;br/&gt;- value : text&lt;br/&gt;- group : string&lt;br/&gt;- type : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v26">
+          <mxGeometry x="0" y="30" width="340" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v28" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v26">
+          <mxGeometry x="0" y="122" width="340" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v29" value="&lt;u&gt;+ get(key, default) : mixed&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ set(key, value) : void&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ setMany(values) : void&lt;/u&gt;&lt;br/&gt;+ blockIp(ip, hours, reason) : void&lt;br/&gt;+ unblockIp(ip) : void&lt;br/&gt;- flushCache() : void" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v26">
+          <mxGeometry x="0" y="128" width="340" height="108" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v30" value="&lt;b&gt;Informasi&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="415" y="835" width="330" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v31" value="- id_informasi : bigint&lt;br/&gt;- judul : string&lt;br/&gt;- deskripsi : text&lt;br/&gt;- gambar : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v30">
+          <mxGeometry x="0" y="30" width="330" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v32" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v30">
+          <mxGeometry x="0" y="106" width="330" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v33" value="+ store(data, gambar) : Informasi&lt;br/&gt;+ update(data, gambar) : bool&lt;br/&gt;+ delete() : bool&lt;br/&gt;- deleteImage(file) : void" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v30">
+          <mxGeometry x="0" y="112" width="330" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v34" value="&lt;b&gt;SystemDailyUptime&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="780" y="835" width="330" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v35" value="- id : bigint&lt;br/&gt;- uptime_date : date&lt;br/&gt;- uptime_seconds : int&lt;br/&gt;- last_boot_at : datetime&lt;br/&gt;- last_synced_at : datetime" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v34">
+          <mxGeometry x="0" y="30" width="330" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v36" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v34">
+          <mxGeometry x="0" y="122" width="330" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v37" value="+ sync() : int&lt;br/&gt;+ getDailySeries(days) : array&lt;br/&gt;+ formatDuration(sec) : string" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v34">
+          <mxGeometry x="0" y="128" width="330" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v38" value="&lt;b&gt;DatabaseBackup&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1145" y="825" width="355" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v39" value="- filename : string&lt;br/&gt;- directory : string&lt;br/&gt;- file_size : int&lt;br/&gt;- created_at : datetime" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v38">
+          <mxGeometry x="0" y="30" width="355" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v40" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="class_superadmin_v38">
+          <mxGeometry x="0" y="106" width="355" height="6" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_v41" value="+ runBackup() : string&lt;br/&gt;+ listBackups() : array&lt;br/&gt;+ download(filename) : File&lt;br/&gt;- validateSafePath(name) : bool" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=5;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10.5;fontColor=#000000;" vertex="1" parent="class_superadmin_v38">
+          <mxGeometry x="0" y="112" width="355" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_e42" value="0..*  memiliki  0..*" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;startArrow=diamondThin;startFill=0;startSize=13;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="class_superadmin_v2" target="class_superadmin_v6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_e43" value="1  memiliki  0..*" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;startArrow=none;endArrow=none;exitX=0.7;exitY=1;entryX=0.2;entryY=0;" edge="1" parent="1" source="class_superadmin_v2" target="class_superadmin_v18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="278" y="295"/>
+              <mxPoint x="657" y="295"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="class_superadmin_e44" value="1  mencatat  0..*" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;startArrow=none;endArrow=none;exitX=0.8;exitY=0;entryX=0.25;entryY=1;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="873" y="305"/>
+              <mxPoint x="1230" y="305"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="class_superadmin_e45" value="1  sesi  0..*" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;startArrow=diamondThin;startFill=1;startSize=13;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v14">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_e46" value="1  token  0..*" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;startArrow=diamondThin;startFill=1;startSize=13;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v22">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="class_superadmin_e47" value="«mengelola»" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;endArrow=open;endSize=10;dashed=1;exitX=0.15;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="639" y="755"/>
+              <mxPoint x="210" y="755"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="class_superadmin_e48" value="«mengelola»" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;endArrow=open;endSize=10;dashed=1;exitX=0.38;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v30">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="722" y="785"/>
+              <mxPoint x="580" y="785"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="class_superadmin_e49" value="«memantau»" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;endArrow=open;endSize=10;dashed=1;exitX=0.62;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v34">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="808" y="785"/>
+              <mxPoint x="945" y="785"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="class_superadmin_e50" value="«menjalankan»" style="html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;strokeWidth=1.2;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;endArrow=open;endSize=10;dashed=1;exitX=0.85;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="class_superadmin_v18" target="class_superadmin_v38">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="891" y="755"/>
+              <mxPoint x="1322" y="755"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
