@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-06T13:02:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="seq_security" name="Sequence - Keamanan (IP &amp; Sesi)">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1580" pageHeight="740" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="seq_security_v2" value="Superadmin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="30" width="40" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e3" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="116" as="sourcePoint"/>
+            <mxPoint x="90" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v4" value="&amp;lt;&amp;lt;boundary&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;Halaman Keamanan&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="245" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e5" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="340" y="90" as="sourcePoint"/>
+            <mxPoint x="340" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v6" value="&amp;lt;&amp;lt;control&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;SuperadminSecurityController&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="545" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e7" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="90" as="sourcePoint"/>
+            <mxPoint x="640" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v8" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;Session&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="845" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e9" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="90" as="sourcePoint"/>
+            <mxPoint x="940" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v10" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;SystemSetting&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e11" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1230" y="90" as="sourcePoint"/>
+            <mxPoint x="1230" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v12" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;ActivityLog&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1385" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e13" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1480" y="90" as="sourcePoint"/>
+            <mxPoint x="1480" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v14" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="334" y="145" width="12" height="535" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e15" value="1: Klik 'Putus Sesi' pada sesi akun lain" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="96" y="155" as="sourcePoint"/>
+            <mxPoint x="334" y="155" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_e16" value="2: DELETE /security/sessions/{sessionId}" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="346" y="195" as="sourcePoint"/>
+            <mxPoint x="634" y="195" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v17" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="634" y="195" width="12" height="185" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e18" value="3: Verifikasi bukan sesi sendiri &amp; hapus sesi" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="240" as="sourcePoint"/>
+            <mxPoint x="934" y="240" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v19" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="934" y="240" width="12" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e20" value="4: Sesi berhasil dihapus" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="934" y="285" as="sourcePoint"/>
+            <mxPoint x="646" y="285" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_e21" value="5: Catat log pemutusan sesi" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="325" as="sourcePoint"/>
+            <mxPoint x="1474" y="325" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v22" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1474" y="325" width="12" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e23" value="6: Redirect tab Sesi + pesan sukses" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="634" y="375" as="sourcePoint"/>
+            <mxPoint x="346" y="375" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_e24" value="7: Klik 'Blokir IP' (IP, durasi, alasan)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="96" y="440" as="sourcePoint"/>
+            <mxPoint x="334" y="440" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_e25" value="8: POST /security/ip-blocks" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="346" y="480" as="sourcePoint"/>
+            <mxPoint x="634" y="480" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v26" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="634" y="480" width="12" height="185" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e27" value="9: Verifikasi bukan IP sendiri &amp; simpan blocked_login_ips" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="525" as="sourcePoint"/>
+            <mxPoint x="1224" y="525" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v28" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1224" y="525" width="12" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e29" value="10: Daftar IP terblokir tersimpan &amp; cache dibersihkan" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1224" y="575" as="sourcePoint"/>
+            <mxPoint x="646" y="575" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_e30" value="11: Catat log pemblokiran IP" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="615" as="sourcePoint"/>
+            <mxPoint x="1474" y="615" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_v31" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1474" y="615" width="12" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_security_e32" value="12: Redirect tab Login Gagal + pesan sukses" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="634" y="660" as="sourcePoint"/>
+            <mxPoint x="346" y="660" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_security_e33" value="13: Tampilkan daftar IP terblokir terbaru" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="334" y="680" as="sourcePoint"/>
+            <mxPoint x="96" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
