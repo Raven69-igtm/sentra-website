@@ -21,22 +21,27 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
     <!-- CSS Files -->
-    <link id="pagestyle" href="{{ 'backend/assets/css/material-dashboard.css?v=3.2.0' }}" rel="stylesheet" />
+    <link id="pagestyle" href="{{ asset('backend/assets/css/material-dashboard.css?v=3.2.0') }}" rel="stylesheet" />
+    <link href="{{ asset('backend/assets/css/login-motion.css') }}?v={{ filemtime(public_path('backend/assets/css/login-motion.css')) }}" rel="stylesheet" />
 </head>
 
 <body class="">
     <main class="main-content mt-0">
         <section>
-            <div class="page-header min-vh-100">
+            <div class="page-header min-vh-100 auth-page-header">
                 <div class="container">
                     <div class="row">
                         <div
                             class="col-7 d-lg-flex d-none h-100 my-auto pe-0 position-absolute top-0 start-0 text-center justify-content-center flex-column">
                             <div class="position-relative bg-gradient-primary h-100 m-1 px-7 border-radius-lg d-flex flex-column justify-content-center"
-                                style="background-image: url('backend/assets/img/illustrations/password.png'); background-size: cover; background-position: center;">
+                                style="background-image: url('{{ asset('backend/assets/img/illustrations/password.png') }}'); background-size: cover; background-position: center;">
                             </div>
                         </div>
-                        <div class="col-xl-5 col-lg-5 col-md-7 d-flex flex-column ms-auto me-auto ms-lg-auto me-lg-0">
+                        <div class="col-xl-5 col-lg-5 col-md-8 d-flex flex-column ms-auto me-auto ms-lg-auto me-lg-0 auth-form-col">
+                            <div class="auth-mobile-brand d-lg-none">
+                                <img src="{{ asset('backend/assets/img/logo-sentra.png') }}" alt="Logo SENTRA">
+                                <p class="auth-mobile-brand__name">SENTRA</p>
+                            </div>
                             <div class="card-header ms-3">
                                 <h3 class="font-weight-bolder custom-title">Kode OTP</h3>
                                 <p class="mb-0 custom-subtitle">Masukkan kode OTP untuk verifikasi</p>
@@ -49,7 +54,7 @@
                                         <input type="hidden" name="email" value="{{ session('email') }}">
 
                                         <!-- Input OTP -->
-                                        <div class="otp-wrapper d-flex justify-content-between flex-wrap gap-2 mb-3">
+                                        <div class="otp-wrapper mb-3">
                                             <input type="text" class="form-control otp-input" maxlength="1"
                                                 name="otp[]" inputmode="numeric" required>
                                             <input type="text" class="form-control otp-input" maxlength="1"
@@ -106,12 +111,6 @@
         </section>
     </main>
 
-    <script>
-        document.getElementById('togglePassword').addEventListener('change', function() {
-            const passwordInput = document.getElementById('passwordInput');
-            passwordInput.type = this.checked ? 'text' : 'password';
-        });
-    </script>
     <!--   Core JS Files   -->
     <script src="{{ 'backend/assets/js/core/popper.min.js' }}"></script>
     <script src="{{ 'backend/assets/js/core/bootstrap.min.js' }}"></script>
@@ -167,37 +166,37 @@
 
     <style>
         .otp-wrapper {
-            max-width: 100%;
-            justify-content: center;
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 8px;
+            max-width: 340px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
         }
 
         .otp-input {
-            flex: 1 1 48px;
-            max-width: 48px;
-            height: 55px;
-            font-size: 1.5rem;
-            color: #555;
-            border: 1px solid #52AE77 !important;
-            border-radius: 8px;
+            width: 100%;
+            min-width: 0;
+            height: 54px;
+            padding: 0 !important;
+            font-size: 1.45rem !important;
+            font-weight: 700;
+            color: #334155;
+            border: 1.5px solid #52AE77 !important;
+            border-radius: 10px;
             text-align: center;
             background-color: #fff;
         }
 
         @media (max-width: 576px) {
-            .otp-input {
-                flex: 1 1 40px;
-                max-width: 40px;
-                height: 45px;
-                font-size: 1.2rem;
+            .otp-wrapper {
+                gap: 6px;
             }
-        }
 
-        @media (max-width: 400px) {
             .otp-input {
-                flex: 1 1 35px;
-                max-width: 35px;
-                height: 42px;
-                font-size: 1.1rem;
+                height: 48px;
+                font-size: 1.25rem !important;
             }
         }
     </style>

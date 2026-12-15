@@ -19,20 +19,21 @@
         ])
 
         {{-- FILTER --}}
-        <div class="filter-bar">
-            <form method="GET" action="{{ $filterRoute }}">
+        <div class="filter-bar" data-reveal style="--d:0ms">
+            <form method="GET" action="{{ $filterRoute }}" data-livewire-navigate>
                 <div class="filter-grid">
-                    <div class="filter-field" style="flex: 2 1 280px;">
+                    <div class="filter-field" style="flex: 2 1 260px;">
                         <label for="filterSearch">Pencarian</label>
                         <input type="text" id="filterSearch" name="search" value="{{ request('search') }}"
-                            class="form-control" placeholder="Cari tiket, judul, atau nama pelapor...">
+                            class="form-control" placeholder="Cari tiket, judul, pelapor, atau lokasi...">
                     </div>
                     <div class="filter-field">
                         <label for="filterStatus">Status</label>
                         <select id="filterStatus" name="status" class="form-control">
                             <option value="">Semua Status</option>
                             @foreach ($statusList as $value => $label)
-                                <option value="{{ $value }}" {{ request('status') === $value ? 'selected' : '' }}>
+                                <option value="{{ $value }}"
+                                    {{ strcasecmp((string) request('status'), (string) $value) === 0 ? 'selected' : '' }}>
                                     {{ $label }}
                                 </option>
                             @endforeach
@@ -44,7 +45,7 @@
                             <option value="">Semua Kecamatan</option>
                             @foreach ($kecamatanList as $kecamatan)
                                 <option value="{{ $kecamatan }}"
-                                    {{ request('kecamatan') === $kecamatan ? 'selected' : '' }}>
+                                    {{ strcasecmp((string) request('kecamatan'), (string) $kecamatan) === 0 ? 'selected' : '' }}>
                                     {{ $kecamatan }}
                                 </option>
                             @endforeach
@@ -57,21 +58,23 @@
                                 <option value="">Semua Layanan</option>
                                 @foreach ($layananList as $value => $label)
                                     <option value="{{ $value }}"
-                                        {{ request('layanan') === $value ? 'selected' : '' }}>
+                                        {{ strcasecmp((string) request('layanan'), (string) $value) === 0 ? 'selected' : '' }}>
                                         {{ $label }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
                     @endunless
-                    <div class="filter-field" style="flex: 0 0 auto;">
-                        <label>&nbsp;</label>
-                        <div class="d-flex" style="gap: 8px;">
-                            <button type="submit" class="btn btn-instansi-primary btn-pill">
-                                <i class="fa fa-filter"></i> Filter
-                            </button>
+                    {{-- Tombol aksi dibuat satu baris sendiri agar tidak
+                         terpotong saat layar menyempit. --}}
+                    <div class="filter-field" style="flex: 1 1 100%; min-width: 0;">
+                        {{-- Aksi filter juga area live agar tombol Reset muncul /
+                             hilang tanpa reload setelah filter parsial. --}}
+                        <div class="filter-actions" data-live-region="dinsos-laporan-actions"
+                            style="flex-wrap: wrap; justify-content: flex-end;">
                             @if (request()->hasAny(['search', 'status', 'layanan', 'kecamatan']))
-                                <a href="{{ $filterRoute }}" class="btn btn-light btn-pill">Reset</a>
+                                <a href="{{ $filterRoute }}" data-live-reset class="btn btn-light btn-pill"
+                                    style="white-space: nowrap;">Reset</a>
                             @endif
                         </div>
                     </div>
@@ -79,8 +82,8 @@
             </form>
         </div>
 
-        {{-- TABEL LAPORAN --}}
-        <div class="card">
+        {{-- TABEL LAPORAN — area live: filter & pagination menukar bagian ini saja --}}
+        <div class="card" data-live-region="dinsos-laporan" data-reveal style="--d:80ms">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
                 <div>
                     <h4 class="card-title mb-1">Daftar Laporan</h4>
@@ -101,7 +104,7 @@
                                 <th>Lokasi</th>
                                 <th>Tanggal</th>
                                 <th>Status</th>
-                                <th>Aksi</th>
+                                <th class="col-aksi">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -109,7 +112,7 @@
                                 @php
                                     $pj = $item->detail_pjsrk;
                                     $kasus = $item->detail_kasus;
-                                    $dampak = $pj->tingkat_dampak ?? null;
+                                    $dampak = optional($pj)->tingkat_dampak;
                                     $dampakClass = match ($dampak) {
                                         'Berat' => 'badge-danger',
                                         'Sedang' => 'badge-warning',
@@ -117,7 +120,8 @@
                                         default => 'badge-light',
                                     };
                                     $jumlahFoto = $pj ? count($pj->foto_urls ?? []) : 0;
-                                    $adaBadge = $dampak || ($pj && $pj->rahasia) || $jumlahFoto > 0;
+                                    $jenisPermasalahan = optional($pj)->jenis_permasalahan;
+                                    $adaBadge = $dampak || $jenisPermasalahan || ($pj && $pj->rahasia) || $jumlahFoto > 0;
 
                                     $tanggalKasus = $kasus && !empty($kasus->tanggal)
                                         ? \Illuminate\Support\Carbon::parse($kasus->tanggal)
@@ -127,13 +131,22 @@
                                         $jam = \Illuminate\Support\Carbon::parse($kasus->waktu_kejadian);
                                         $tanggalKasus->setTime((int) $jam->format('H'), (int) $jam->format('i'));
                                     }
-                                    $tanggalTampil = $tanggalKasus ?? $item->created_at;
+                                    // Waktu laporan masuk tersimpan dalam UTC (APP_TIMEZONE=UTC),
+                                    // jadi dikonversi ke WIB agar sama dengan jam sebenarnya.
+                                    $tanggalMasuk = $item->created_at
+                                        ? \Illuminate\Support\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')
+                                        : null;
+                                    // Waktu kejadian bencana diisi manual dari aplikasi dan sudah
+                                    // memakai jam lokal, jadi ditampilkan apa adanya.
+                                    $kejadianLokal = $adaJam && ($item->layanan_pjsrk === 'pengaduan_bencana'
+                                        || !empty(optional($pj)->jenis_bencana));
+                                    $tanggalTampil = $kejadianLokal ? $tanggalKasus : ($tanggalMasuk ?? $tanggalKasus);
                                 @endphp
                                 <tr>
                                     <td class="text-muted">{{ $laporan->firstItem() + $index }}</td>
-                                    <td>
+                                    <td class="col-ticket">
                                         <a href="{{ route('dinsos.laporan.show', $item->id_laporan) }}"
-                                            class="fw-semibold">
+                                            wire:navigate>
                                             {{ $item->id_laporan }}
                                         </a>
                                     </td>
@@ -145,6 +158,10 @@
                                                 @if ($dampak)
                                                     <span class="badge {{ $dampakClass }}"
                                                         title="Tingkat dampak bencana">{{ $dampak }}</span>
+                                                @endif
+                                                @if ($jenisPermasalahan)
+                                                    <span class="badge badge-info"
+                                                        title="Jenis permasalahan sosial">{{ $jenisPermasalahan }}</span>
                                                 @endif
                                                 @if ($pj && $pj->rahasia)
                                                     <span class="badge badge-warning"
@@ -173,34 +190,48 @@
                                             </small>
                                         @endif
                                     </td>
-                                    <td class="text-muted">
+                                    <td class="text-muted col-tanggal">
                                         <div>{{ optional($tanggalTampil)->format('d-m-Y') ?? '-' }}</div>
                                         <small
-                                            title="{{ $adaJam ? 'Waktu kejadian' : 'Tanggal laporan masuk' }}">
-                                            {{ $adaJam ? optional($tanggalTampil)->format('H:i') . ' WIB' : 'Masuk' }}
+                                            title="{{ $adaJam ? 'Waktu kejadian' : 'Waktu laporan masuk' }}">
+                                            {{ optional($tanggalTampil)->format('H:i') ?? '-' }} WIB
                                         </small>
                                     </td>
                                     <td>
                                         @include('backend.components.status-pill', ['status' => $item->status])
                                     </td>
-                                    <td>
-                                        <div class="action-group">
+                                    <td class="col-aksi">
+                                        @php
+                                            $bisaTolak = in_array($item->status, ['dikirim', 'diterima', 'diproses'], true);
+                                        @endphp
+                                        <div class="action-group action-group-nowrap">
                                             <a href="{{ route('dinsos.laporan.show', $item->id_laporan) }}"
-                                                class="btn btn-instansi-soft btn-sm btn-pill">Detail</a>
+                                                wire:navigate class="btn-action-icon" title="Lihat Detail Laporan"
+                                                aria-label="Lihat Detail Laporan">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
 
                                             @if (in_array($item->status, ['dikirim', 'diterima'], true))
                                                 <form method="POST"
-                                                    action="{{ route('dinsos.laporan.verifikasi', $item->id_laporan) }}">
+                                                    action="{{ route('dinsos.laporan.verifikasi', $item->id_laporan) }}"
+                                                    data-confirm
+                                                    data-confirm-title="Verifikasi Laporan?"
+                                                    data-confirm-text="Laporan {{ $item->id_laporan }} akan diverifikasi dan dilanjutkan ke tahap penanganan."
+                                                    data-confirm-btn="Ya, Verifikasi"
+                                                    data-confirm-variant="primary">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit"
                                                         class="btn btn-instansi-primary btn-sm btn-pill">Verifikasi</button>
                                                 </form>
-                                            @endif
-
-                                            @if ($item->status === 'diproses')
+                                            @elseif ($item->status === 'diproses')
                                                 <form method="POST"
-                                                    action="{{ route('dinsos.laporan.selesai', $item->id_laporan) }}">
+                                                    action="{{ route('dinsos.laporan.selesai', $item->id_laporan) }}"
+                                                    data-confirm
+                                                    data-confirm-title="Selesaikan Laporan?"
+                                                    data-confirm-text="Laporan {{ $item->id_laporan }} akan ditandai selesai dan dipindahkan ke arsip."
+                                                    data-confirm-btn="Ya, Selesai"
+                                                    data-confirm-variant="primary">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit"
@@ -208,13 +239,26 @@
                                                 </form>
                                             @endif
 
-                                            @if (in_array($item->status, ['dikirim', 'diterima', 'diproses'], true))
-                                                <button type="button" class="btn btn-danger btn-sm btn-pill js-reject"
-                                                    data-toggle="modal" data-target="#rejectModal"
-                                                    data-action="{{ route('dinsos.laporan.tolak', $item->id_laporan) }}"
-                                                    data-ticket="{{ $item->id_laporan }}">
-                                                    Tolak
-                                                </button>
+                                            @if ($bisaTolak)
+                                                <div class="dropdown">
+                                                    <button type="button" class="btn-action-icon" data-toggle="dropdown"
+                                                        data-boundary="window" aria-haspopup="true" aria-expanded="false"
+                                                        title="Aksi lainnya" aria-label="Aksi lainnya">
+                                                        <i class="fa fa-ellipsis-v"></i>
+                                                    </button>
+                                                    <div class="dropdown-menu dropdown-menu-right ppa-action-menu">
+                                                        <a href="{{ route('dinsos.laporan.show', $item->id_laporan) }}"
+                                                            wire:navigate class="dropdown-item">
+                                                            <i class="fa fa-file-lines"></i> Buka Detail Lengkap
+                                                        </a>
+                                                        <div class="dropdown-divider"></div>
+                                                        <button type="button" class="dropdown-item text-danger js-reject"
+                                                            data-action="{{ route('dinsos.laporan.tolak', $item->id_laporan) }}"
+                                                            data-ticket="{{ $item->id_laporan }}">
+                                                            <i class="fa fa-ban"></i> Tolak Laporan
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             @endif
                                         </div>
                                     </td>
@@ -242,13 +286,19 @@
         </div>
     </div>
 
-    {{-- Modal Tolak --}}
+    {{-- Modal Tolak (selaras dengan gaya institusional Modal Tolak PPA di instansi.css) --}}
     <div class="modal fade" id="rejectModal" tabindex="-1" role="dialog" aria-labelledby="rejectModalLabel"
         aria-hidden="true">
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="rejectModalLabel">Tolak Laporan</h5>
+                    <div class="tolak-modal-heading">
+                        <span class="tolak-modal-icon" aria-hidden="true"><i class="fa fa-ban"></i></span>
+                        <div>
+                            <h5 class="modal-title mb-0" id="rejectModalLabel">Tolak Laporan PJSRK</h5>
+                            <p class="tolak-modal-subtitle">Berikan alasan penolakan yang jelas untuk catatan arsip &amp; pelapor</p>
+                        </div>
+                    </div>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
@@ -257,18 +307,33 @@
                     @csrf
                     @method('PUT')
                     <div class="modal-body">
-                        <p id="rejectDescription" class="text-muted" style="font-size: .85rem;">
-                            Tambahkan alasan penolakan untuk laporan ini.
-                        </p>
-                        <div class="form-group mb-0">
-                            <label class="form-label">Alasan Penolakan</label>
-                            <textarea name="alasan_penolakan" class="form-control" rows="4" required maxlength="1000"
-                                placeholder="Contoh: Laporan tidak sesuai dengan layanan Dinsos atau data tidak lengkap."></textarea>
+                        <div class="tolak-summary-card">
+                            <div class="tolak-summary-top">
+                                <span class="tolak-meta-item">
+                                    <span>No. Tiket:</span>
+                                    <span class="tolak-id-chip" id="rejectTicketChip">-</span>
+                                </span>
+                            </div>
+                            <p id="rejectDescription" class="tolak-archive-note">
+                                <i class="fa fa-circle-info mt-1"></i>
+                                <span>Laporan yang ditolak tetap tersimpan dalam arsip untuk jejak audit layanan Dinsos.</span>
+                            </p>
+                        </div>
+                        <div class="tolak-form-card">
+                            <label class="tolak-field-label" for="rejectReasonInput">
+                                <span>Alasan Penolakan</span>
+                                <span class="tolak-badge-required">Wajib diisi</span>
+                            </label>
+                            <textarea id="rejectReasonInput" name="alasan_penolakan" class="form-control" rows="4" required maxlength="1000"
+                                placeholder="Contoh: Laporan tidak sesuai dengan kewenangan layanan Dinsos atau data belum lengkap."></textarea>
+                            <small class="tolak-field-hint">Maksimal 1.000 karakter. Alasan akan dicatat pada status laporan.</small>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light btn-pill" data-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-danger btn-pill">Tolak Laporan</button>
+                        <button type="submit" class="btn btn-danger btn-pill">
+                            <i class="fa fa-ban"></i> Tolak Laporan
+                        </button>
                     </div>
                 </form>
             </div>
@@ -276,25 +341,80 @@
     </div>
 @endsection
 
+@push('styles')
+    <style>
+        #rejectModal {
+            z-index: 1060;
+        }
+    </style>
+@endpush
+
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var modal = document.getElementById('rejectModal');
-            var form = document.getElementById('rejectForm');
-            var description = document.getElementById('rejectDescription');
+        // Skrip ini bisa dieksekusi ulang oleh Livewire (soft navigation) dan
+        // baris tabel ditukar oleh live filter, jadi listener dipasang sekali
+        // (delegasi pada document) dan selalu mencari elemen terbaru.
+        (function() {
+            'use strict';
 
-            document.querySelectorAll('.js-reject').forEach(function(button) {
-                button.addEventListener('click', function() {
-                    form.action = button.dataset.action;
-                    description.textContent = 'Tambahkan alasan penolakan untuk tiket ' + button.dataset.ticket + '.';
-                });
-            });
+            function ambilModal() {
+                var modalEl = document.getElementById('rejectModal');
+                if (!modalEl) return null;
 
-            if (window.jQuery) {
-                window.jQuery(modal).on('hidden.bs.modal', function() {
-                    form.reset();
-                });
+                // Modal dipindah ke <body> agar tidak terkurung di dalam
+                // #main-wrapper/.content-body yang memiliki overflow dan stacking
+                // context sendiri (penyebab modal terpotong atau tertimpa lapisan).
+                if (modalEl.parentElement !== document.body) {
+                    document.body.appendChild(modalEl);
+                }
+
+                return modalEl;
             }
-        });
+
+            ambilModal();
+
+            if (!window.__dinsosRejectBound) {
+                window.__dinsosRejectBound = true;
+
+                // Tombol "Tolak" pada setiap baris laporan (termasuk baris baru
+                // hasil live filter) — fase capture agar data-api tema tidak
+                // membuka modal sebelum form.action diperbarui.
+                document.addEventListener('click', function(event) {
+                    if (!event.target || typeof event.target.closest !== 'function') return;
+
+                    var button = event.target.closest('.js-reject');
+                    if (!button) return;
+
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    var modalEl = ambilModal();
+                    var form = document.getElementById('rejectForm');
+                    var ticketChip = document.getElementById('rejectTicketChip');
+                    if (!modalEl || !form) return;
+
+                    form.action = button.dataset.action;
+                    if (ticketChip) {
+                        ticketChip.textContent = button.dataset.ticket || '-';
+                    }
+
+                    // Dibuka manual supaya tidak bergantung pada data-api tema.
+                    var $modal = window.jQuery ? window.jQuery(modalEl) : null;
+                    if ($modal && typeof $modal.modal === 'function') {
+                        $modal.modal('show');
+                    }
+                }, true);
+
+                var $doc = window.jQuery ? window.jQuery(document) : null;
+                if ($doc) {
+                    $doc.on('hidden.bs.modal.dinsosReject', '#rejectModal', function() {
+                        var form = document.getElementById('rejectForm');
+                        if (!form) return;
+                        form.reset();
+                        form.removeAttribute('action');
+                    });
+                }
+            }
+        })();
     </script>
 @endpush

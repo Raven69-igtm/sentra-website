@@ -11,25 +11,16 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use App\Support\SearchHelper;
+use App\Support\LaporanSearchParser;
 
 class RekapanController extends Controller
 {
     public function index(Request $request)
     {
-        $statuses = Auth::user()->isAdminDinsos()
-            ? ['selesai', 'dirujuk', 'ditolak']
-            : ['selesai', 'dirujuk'];
-
-        $dataLaporan = Laporan::with([
-            'detail_pelapor',
-            'detail_terlapor',
-            'detail_penerima_manfaat.informasi_anak',
-            'detail_kasus'
-        ])
-        ->forUser(Auth::user())
-        ->whereIn('status', $statuses)
-        ->orderBy('created_at', 'desc')
-        ->get();
+        $dataLaporan = $this->baseQuery($request)
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         return view('backend.layout.page_admin.rekapan', compact('dataLaporan'));
     }
@@ -37,13 +28,13 @@ class RekapanController extends Controller
     
     public function exportSimple(Request $request)
     {
-        $dataLaporan = $this->filteredQuery($request)->get();
+        $dataLaporan = $this->baseQuery($request)->get();
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
         $headers = [
-            'ID Laporan', 'Kategori', 'Tanggal Laporan', 'Status',
+            'ID Laporan', 'Kategori', 'Tanggal Laporan', 'Status', 'Riwayat Rujukan',
             'Nama Pelapor', 'NIK Pelapor', 'No HP Pelapor', 'Alamat Pelapor', 'Hubungan dengan Korban',
             'Nama Penerima', 'NIK Penerima', 'Alamat Penerima', 'Umur Penerima', 'Jenis Kelamin Penerima', 'Pendidikan Penerima', 'Hubungan dengan Terlapor',
             'Nama Terlapor', 'NIK Terlapor', 'Alamat Terlapor', 'Umur Terlapor', 'Jenis Kelamin Terlapor', 'Hubungan dengan Korban',
@@ -56,12 +47,29 @@ class RekapanController extends Controller
 
         foreach ($dataLaporan as $p) {
             $anakList = $p->detail_penerima_manfaat->informasi_anak ?? collect();
+            $rujukanText = ($p->rujukan ?? collect())
+                ->map(function ($r) {
+                    $parts = [$r->jenis_layanan];
+                    if (! empty($r->nomor_surat)) {
+                        $parts[] = 'No. ' . $r->nomor_surat;
+                    }
+                    if ($r->dirujuk_at) {
+                        $parts[] = $r->dirujuk_at->format('d-m-Y H:i');
+                    }
+                    if (! empty($r->bukti_path)) {
+                        $parts[] = 'Bukti Terlampir';
+                    }
+
+                    return $r->instansi_tujuan . ' (' . implode(' · ', $parts) . ')';
+                })
+                ->implode("\n") ?: '-';
 
             $sheet->fromArray([
                 $p->id_laporan,
                 $p->kategori,
-                optional($p->created_at)->format('Y-m-d'),
+                optional($p->created_at)->format('Y-m-d H:i'),
                 $p->status,
+                $rujukanText,
 
                 $p->detail_pelapor->nama ?? '-',
                 "'" . ($p->detail_pelapor->nik ?? '-'),
@@ -101,42 +109,105 @@ class RekapanController extends Controller
     }
 
 
-   private function filteredQuery(Request $request)
-{
-    return Laporan::with([
-        'detail_pelapor',
-        'detail_terlapor',
-        'detail_kasus',
-        'detail_penerima_manfaat.informasi_anak'
-    ])
-    ->forUser(Auth::user())
-    ->when($request->filled('status'), fn($q) =>
-        $q->where('status', $request->status)
-    )
-    // Default jika status tidak diisi → tampilkan status akhir sesuai role
-    ->when(!$request->filled('status'), function ($q) {
-        $statuses = Auth::user()->isAdminDinsos()
-            ? ['selesai', 'dirujuk', 'ditolak']
+    /**
+     * Status akhir yang direkap per instansi. Admin Dinsos tidak memiliki
+     * kewenangan merujuk, sehingga tidak ada laporan milik Dinsos yang
+     * berstatus 'dirujuk'.
+     */
+    private function statusRekap($user): array
+    {
+        return $user->isAdminDinsos()
+            ? ['selesai', 'ditolak']
             : ['selesai', 'dirujuk'];
+    }
 
-        return $q->whereIn('status', $statuses);
-    })
-    ->when($request->filled('search'), fn($q) =>
-        $q->whereHas('detail_pelapor', fn($sub) =>
-            $sub->where('nama', 'like', "%{$request->search}%")
-                ->orWhere('nik', 'like', "%{$request->search}%")
-        )
-    )
-    ->when($request->filled('start_date'), fn($q) =>
-        $q->whereDate('created_at', '>=', $request->start_date)
-    )
-    ->when($request->filled('end_date'), fn($q) =>
-        $q->whereDate('created_at', '<=', $request->end_date)
-    )
-    ->when($request->filled('kategori'), fn($q) =>
-        $q->where('kategori', $request->kategori)
-    );
-}
+    /**
+     * Query dasar rekap — dipakai tabel dan export agar isinya selalu sama.
+     * Untuk Admin Dinsos hasilnya dibatasi ke laporan milik Dinsos saja,
+     * bukan rujukan dari PPA (lihat Laporan::scopeLaporanDinsos()).
+     */
+    private function baseQuery(Request $request)
+    {
+        $user = Auth::user();
+        $statuses = $this->statusRekap($user);
+        $requestedStatus = $request->input('status');
+
+        $query = Laporan::with([
+            'detail_pelapor',
+            'detail_terlapor',
+            'detail_kasus',
+            'detail_penerima_manfaat.informasi_anak',
+            'rujukan',
+        ])->forUser($user);
+
+        if ($user->isAdminDinsos()) {
+            $query->laporanDinsos();
+        }
+
+        // Status di luar daftar role diabaikan → kembali ke status default.
+        if (is_string($requestedStatus) && in_array($requestedStatus, $statuses, true)) {
+            $query->where('status', $requestedStatus);
+        } else {
+            $query->whereIn('status', $statuses);
+        }
+
+        return $query
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $like = '%' . SearchHelper::escapeLike(trim((string) $request->search)) . '%';
+                $parsedDate = LaporanSearchParser::parse((string) $request->search);
+
+                $q->where(function ($w) use ($like, $parsedDate) {
+                    $w->where('id_laporan', 'like', $like)
+                        ->orWhere('kategori', 'like', $like)
+                        ->orWhere('status', 'like', $like)
+                        ->orWhereHas('detail_pelapor', fn ($p) =>
+                            $p->where('nama', 'like', $like)
+                                ->orWhere('nik', 'like', $like)
+                        )
+                        ->orWhereHas('detail_penerima_manfaat', fn ($p) =>
+                            $p->where('nama', 'like', $like)
+                                ->orWhere('nik', 'like', $like)
+                        )
+                        ->orWhereHas('detail_terlapor', fn ($t) =>
+                            $t->where('nama', 'like', $like)
+                                ->orWhere('nik', 'like', $like)
+                        );
+
+                    if (! $parsedDate) {
+                        return;
+                    }
+
+                    switch ($parsedDate['type']) {
+                        case 'date':
+                            $w->orWhereDate('created_at', $parsedDate['date']);
+                            break;
+                        case 'month':
+                            $w->orWhere(function ($monthQuery) use ($parsedDate) {
+                                $monthQuery->whereMonth('created_at', $parsedDate['month']);
+                                if ($parsedDate['year']) {
+                                    $monthQuery->whereYear('created_at', $parsedDate['year']);
+                                }
+                            });
+                            break;
+                        case 'year':
+                            $w->orWhereYear('created_at', $parsedDate['year']);
+                            break;
+                        case 'day':
+                            $w->orWhereRaw('DAY(created_at) = ?', [$parsedDate['day']]);
+                            break;
+                    }
+                });
+            })
+            ->when($request->filled('start_date'), fn ($q) =>
+                $q->whereDate('created_at', '>=', $request->start_date)
+            )
+            ->when($request->filled('end_date'), fn ($q) =>
+                $q->whereDate('created_at', '<=', $request->end_date)
+            )
+            ->when($request->filled('kategori'), fn ($q) =>
+                $q->where('kategori', $request->kategori)
+            );
+    }
 
     private function applyStyle($sheet, $columnCount, $lastRow)
     {

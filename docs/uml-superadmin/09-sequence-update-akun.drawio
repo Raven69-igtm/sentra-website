@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-06T13:02:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="seq_akun" name="Sequence - Update &amp; Nonaktif Akun">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1580" pageHeight="720" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="seq_akun_v2" value="Superadmin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="30" width="40" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e3" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="116" as="sourcePoint"/>
+            <mxPoint x="90" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v4" value="&amp;lt;&amp;lt;boundary&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;Halaman Manajemen Akun&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="245" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e5" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="340" y="90" as="sourcePoint"/>
+            <mxPoint x="340" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v6" value="&amp;lt;&amp;lt;control&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;SuperadminAkunController&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="545" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e7" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="90" as="sourcePoint"/>
+            <mxPoint x="640" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v8" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;Akun&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="845" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e9" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="90" as="sourcePoint"/>
+            <mxPoint x="940" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v10" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;PersonalAccessToken&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e11" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1230" y="90" as="sourcePoint"/>
+            <mxPoint x="1230" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v12" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt;&lt;br/&gt;&lt;b&gt;ActivityLog&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontSize=10.5;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1385" y="40" width="190" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e13" value="" style="endArrow=none;dashed=1;rounded=0;html=1;strokeColor=#000000;dashPattern=6 4;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1480" y="90" as="sourcePoint"/>
+            <mxPoint x="1480" y="680" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v14" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="334" y="145" width="12" height="505" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e15" value="1: Ubah data / status akun lalu simpan" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="96" y="155" as="sourcePoint"/>
+            <mxPoint x="334" y="155" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e16" value="2: PUT /superadmin/akun/{id}" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="346" y="200" as="sourcePoint"/>
+            <mxPoint x="634" y="200" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v17" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="634" y="200" width="12" height="420" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e18" value="3: Ambil data akun &amp; cek jumlah Superadmin aktif" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="245" as="sourcePoint"/>
+            <mxPoint x="934" y="245" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v19" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="934" y="245" width="12" height="240" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e20" value="4: Data akun valid &amp; lolos proteksi" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="934" y="290" as="sourcePoint"/>
+            <mxPoint x="646" y="290" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e21" value="5: Simpan perubahan (enkripsi no. telp &amp; hash password)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="340" as="sourcePoint"/>
+            <mxPoint x="934" y="340" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e22" value="6: Data akun tersimpan" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="934" y="385" as="sourcePoint"/>
+            <mxPoint x="646" y="385" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e23" value="7: Cabut token akses akun (revokeAccessTokens)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="430" as="sourcePoint"/>
+            <mxPoint x="934" y="430" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e24" value="8: Hapus seluruh token milik akun" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="946" y="465" as="sourcePoint"/>
+            <mxPoint x="1224" y="465" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v25" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1224" y="465" width="12" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e26" value="9: Token terhapus" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1224" y="505" as="sourcePoint"/>
+            <mxPoint x="946" y="505" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e27" value="10: Catat aktivitas perubahan akun" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10.5;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="646" y="545" as="sourcePoint"/>
+            <mxPoint x="1474" y="545" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_v28" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1474" y="545" width="12" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_akun_e29" value="11: Log tercatat" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1474" y="585" as="sourcePoint"/>
+            <mxPoint x="646" y="585" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e30" value="12: Redirect ke daftar akun + pesan sukses" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="634" y="615" as="sourcePoint"/>
+            <mxPoint x="346" y="615" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seq_akun_e31" value="13: Tampilkan daftar akun terbaru" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#000000;strokeWidth=1.1;fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#000000;spacingBottom=3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="334" y="645" as="sourcePoint"/>
+            <mxPoint x="96" y="645" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

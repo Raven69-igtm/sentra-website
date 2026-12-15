@@ -1,11 +1,11 @@
 @extends('frontend.template')
 
 @section('content')
-<div class="container mt-5">
-    <h2 class="text-center mb-3">Layanan Konsultasi dan Edukasi</h2>
-    <p class="text-center text-muted">Kami menyediakan berbagai layanan konsultasi dan edukasi untuk meningkatkan pengetahuan dan kesejahteraan masyarakat.</p>
+<div class="container py-4 py-md-5">
+    <h2 class="text-center fw-bold mb-2">Layanan Konsultasi dan Edukasi</h2>
+    <p class="text-center text-muted mb-4">Kami menyediakan berbagai layanan konsultasi dan edukasi untuk meningkatkan pengetahuan dan kesejahteraan masyarakat.</p>
 
-    <div class="row mt-4">
+    <div class="row g-3 g-md-4 mt-1">
         <!-- Konsultasi Psikologi -->
         <div class="col-md-6 mb-4">
             <div class="card h-100 shadow-sm">
@@ -57,8 +57,8 @@
         </div>
     </div>
 
-    <div class="text-center mt-4">
-        <a href="/" class="btn btn-success btn-lg"><i class="bi bi-arrow-left-circle"></i> Kembali ke Beranda</a>
+    <div class="text-center mt-4 pt-2">
+        <a href="/" class="btn btn-success btn-lg layanan-back-btn"><i class="bi bi-arrow-left-circle me-2"></i>Kembali ke Beranda</a>
     </div>
 </div>
 @endsection

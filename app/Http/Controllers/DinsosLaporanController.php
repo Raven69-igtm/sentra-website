@@ -4,25 +4,56 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Laporan;
+use App\Support\SearchHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DinsosLaporanController extends Controller
 {
+    /**
+     * Daftar kecamatan di Kabupaten Nganjuk, dipakai sebagai pilihan filter.
+     * Daftar dibuat tetap (bukan diambil dari data) agar pilihan filter
+     * selalu lengkap dan hanya berisi wilayah Kabupaten Nganjuk.
+     */
+    private const KECAMATAN_NGANJUK = [
+        'Bagor',
+        'Baron',
+        'Berbek',
+        'Gondang',
+        'Jatikalen',
+        'Kertosono',
+        'Lengkong',
+        'Loceret',
+        'Nganjuk',
+        'Ngetos',
+        'Ngluyu',
+        'Ngronggot',
+        'Pace',
+        'Patianrowo',
+        'Prambon',
+        'Rejoso',
+        'Sawahan',
+        'Sukomoro',
+        'Tanjunganom',
+        'Wilangan',
+    ];
+
     public function index(Request $request)
     {
         $query = $this->baseQuery($request);
 
+        $title = 'Semua Laporan Dinsos';
+        $description = 'Seluruh laporan yang masuk ke ruang lingkup Dinas Sosial.';
+
         if ($request->filled('layanan') && array_key_exists($request->layanan, Laporan::LAYANAN_PJSRK)) {
             $this->filterByLayanan($query, $request->layanan);
+
+            // Judul ikut menyesuaikan agar hasil filter layanan terlihat jelas.
+            $title = Laporan::LAYANAN_PJSRK[$request->layanan];
+            $description = 'Laporan layanan ' . $title . '.';
         }
 
-        return $this->renderList(
-            $query,
-            'Semua Laporan Dinsos',
-            'Seluruh laporan yang masuk ke ruang lingkup Dinas Sosial.',
-            $request
-        );
+        return $this->renderList($query, $title, $description, $request);
     }
 
     public function layanan(Request $request, string $layanan)
@@ -81,8 +112,11 @@ class DinsosLaporanController extends Controller
     {
         $laporan = $this->scopedQuery()->where('id_laporan', $id)->firstOrFail();
 
-        if (in_array($laporan->status, ['selesai', 'ditolak'], true)) {
-            return $this->errorResponse('Laporan yang sudah selesai/ditolak tidak dapat diproses.');
+        // Status yang boleh masuk/menetap di proses. Laporan "dirujuk" adalah
+        // rujukan PPA yang hanya dibaca di panel Dinsos, jadi tidak boleh
+        // diubah lewat endpoint ini.
+        if (!in_array($laporan->status, ['dikirim', 'diterima', 'diproses'], true)) {
+            return $this->errorResponse('Laporan ini tidak dapat diproses dari status saat ini.');
         }
 
         $statusLama = $laporan->status;
@@ -98,8 +132,10 @@ class DinsosLaporanController extends Controller
     {
         $laporan = $this->scopedQuery()->where('id_laporan', $id)->firstOrFail();
 
-        if (!in_array($laporan->status, ['diproses', 'diterima'], true)) {
-            return $this->errorResponse('Laporan harus diverifikasi terlebih dahulu sebelum diselesaikan.');
+        // Selesaikan hanya dari status "diproses". Status "diterima" masih
+        // menunggu verifikasi, sehingga harus melewati verifikasi/proses dulu.
+        if ($laporan->status !== 'diproses') {
+            return $this->errorResponse('Laporan harus diverifikasi dan diproses terlebih dahulu sebelum diselesaikan.');
         }
 
         $statusLama = $laporan->status;
@@ -122,8 +158,10 @@ class DinsosLaporanController extends Controller
 
         $laporan = $this->scopedQuery()->where('id_laporan', $id)->firstOrFail();
 
-        if (in_array($laporan->status, ['selesai', 'ditolak'], true)) {
-            return $this->errorResponse('Laporan yang sudah selesai/ditolak tidak dapat ditolak lagi.');
+        // Sama dengan proses(): rujukan PPA tidak boleh ditolak dari panel
+        // Dinsos karena akan mengeluarkannya dari rekap PPA.
+        if (!in_array($laporan->status, ['dikirim', 'diterima', 'diproses'], true)) {
+            return $this->errorResponse('Laporan ini tidak dapat ditolak dari status saat ini.');
         }
 
         $statusLama = $laporan->status;
@@ -142,39 +180,70 @@ class DinsosLaporanController extends Controller
         $query = $this->scopedQuery()
             ->with(['detail_pelapor', 'detail_kasus', 'detail_pjsrk']);
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('id_laporan', 'like', "%{$search}%")
-                    ->orWhere('judul', 'like', "%{$search}%")
-                    ->orWhere('kecamatan', 'like', "%{$search}%")
-                    ->orWhereHas('detail_pelapor', function ($pelapor) use ($search) {
-                        $pelapor->where('nama', 'like', "%{$search}%");
+        $search = trim((string) $request->input('search', ''));
+
+        if ($search !== '') {
+            $like = '%' . SearchHelper::escapeLike($search) . '%';
+
+            $query->where(function ($q) use ($like) {
+                $q->where('id_laporan', 'like', $like)
+                    ->orWhere('judul', 'like', $like)
+                    ->orWhere('kecamatan', 'like', $like)
+                    ->orWhereHas('detail_pelapor', function ($pelapor) use ($like) {
+                        $pelapor->where('nama', 'like', $like)
+                            ->orWhere('alamat', 'like', $like);
                     })
-                    ->orWhereHas('detail_kasus', function ($kasus) use ($search) {
-                        $kasus->where('tempat_kejadian', 'like', "%{$search}%");
+                    ->orWhereHas('detail_kasus', function ($kasus) use ($like) {
+                        $kasus->where('tempat_kejadian', 'like', $like);
                     })
-                    ->orWhereHas('detail_pjsrk', function ($pjsrk) use ($search) {
-                        $pjsrk->where('alamat', 'like', "%{$search}%")
-                            ->orWhere('kelurahan', 'like', "%{$search}%")
-                            ->orWhere('kecamatan', 'like', "%{$search}%")
-                            ->orWhere('patokan_lokasi', 'like', "%{$search}%");
+                    ->orWhereHas('detail_pjsrk', function ($pjsrk) use ($like) {
+                        $pjsrk->where('alamat', 'like', $like)
+                            ->orWhere('jenis_permasalahan', 'like', $like)
+                            ->orWhere('jenis_rehabilitasi', 'like', $like)
+                            ->orWhere('jenis_bencana', 'like', $like)
+                            ->orWhere('kelurahan', 'like', $like)
+                            ->orWhere('kecamatan', 'like', $like)
+                            ->orWhere('patokan_lokasi', 'like', $like)
+                            ->orWhere('kondisi_saat_ditemukan', 'like', $like)
+                            ->orWhere('ciri_ciri', 'like', $like);
+                    })
+                    // Laporan PJSRK tidak punya detail_pelapor, pemilik akun
+                    // adalah pelapornya, jadi nama akun ikut dicari.
+                    ->orWhereIn('id_akun', function ($akun) use ($like) {
+                        $akun->select('id_akun')->from('akun')->where('nama', 'like', $like);
                     });
             });
         }
 
-        if ($request->filled('kecamatan')) {
-            $kecamatan = $request->kecamatan;
-            $query->where(function ($q) use ($kecamatan) {
-                $q->where('kecamatan', $kecamatan)
-                    ->orWhereHas('detail_pjsrk', function ($pjsrk) use ($kecamatan) {
-                        $pjsrk->where('kecamatan', $kecamatan);
+        $kecamatan = trim((string) $request->input('kecamatan', ''));
+
+        if ($kecamatan !== '') {
+            $lower = mb_strtolower($kecamatan);
+            $likeKecamatan = '%' . SearchHelper::escapeLike($lower) . '%';
+
+            // Kecamatan bisa tersimpan di laporan, detail_pjsrk, alamat
+            // kejadian, atau alamat pelapor. Semua dicocokkan (tanpa peduli
+            // huruf besar/kecil) agar hasil filter sesuai lokasi di tabel.
+            $query->where(function ($q) use ($lower, $likeKecamatan) {
+                $q->whereRaw('LOWER(laporan.kecamatan) = ?', [$lower])
+                    ->orWhereHas('detail_pjsrk', function ($pjsrk) use ($lower) {
+                        $pjsrk->whereRaw('LOWER(kecamatan) = ?', [$lower]);
+                    })
+                    ->orWhereHas('detail_kasus', function ($kasus) use ($likeKecamatan) {
+                        $kasus->whereRaw('LOWER(tempat_kejadian) LIKE ?', [$likeKecamatan]);
+                    })
+                    ->orWhereHas('detail_pelapor', function ($pelapor) use ($likeKecamatan) {
+                        $pelapor->whereRaw('LOWER(alamat) LIKE ?', [$likeKecamatan]);
                     });
             });
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        $status = strtolower(trim((string) $request->input('status', '')));
+
+        // Status di luar daftar diabaikan supaya filter tidak menghasilkan
+        // hasil kosong karena nilai yang tidak dikenal.
+        if ($status !== '' && array_key_exists($status, $this->statusOptions())) {
+            $query->whereRaw('LOWER(laporan.status) = ?', [$status]);
         }
 
         return $query->latest('created_at');
@@ -200,9 +269,6 @@ class DinsosLaporanController extends Controller
                 $q->orWhere(function ($legacy) {
                     $legacy->whereNull('layanan_pjsrk')
                         ->where('kategori', 'Lainnya');
-                })->orWhere(function ($referred) {
-                    $referred->whereNull('layanan_pjsrk')
-                        ->where('status', 'dirujuk');
                 });
             }
         });
@@ -214,36 +280,26 @@ class DinsosLaporanController extends Controller
     }
 
     /**
-     * Daftar kecamatan yang benar-benar ada pada laporan dalam lingkup user,
-     * dipakai sebagai pilihan filter. Laporan bencana PJSRK menyimpan
-     * kecamatan di kolom laporan sekaligus di detail_pjsrk.
+     * Pilihan filter kecamatan: hanya kecamatan di Kabupaten Nganjuk.
      */
-    private function kecamatanOptions(?string $activeLayanan): array
+    private function kecamatanOptions(): array
     {
-        $query = $this->scopedQuery();
+        return self::KECAMATAN_NGANJUK;
+    }
 
-        if ($activeLayanan) {
-            $this->filterByLayanan($query, $activeLayanan);
-        }
-
-        $dariLaporan = (clone $query)
-            ->whereNotNull('kecamatan')
-            ->where('kecamatan', '<>', '')
-            ->distinct()
-            ->pluck('kecamatan');
-
-        $dariDetail = \App\Models\DetailPjsrk::query()
-            ->whereIn('id_laporan', (clone $query)->select('laporan.id_laporan'))
-            ->whereNotNull('kecamatan')
-            ->where('kecamatan', '<>', '')
-            ->distinct()
-            ->pluck('kecamatan');
-
-        return $dariLaporan->merge($dariDetail)
-            ->unique()
-            ->sort()
-            ->values()
-            ->all();
+    /**
+     * Status laporan beserta labelnya pada panel Dinsos.
+     * Status 'dirujuk' adalah kewenangan eksklusif PPA dan terisolasi dari Dinsos.
+     */
+    private function statusOptions(): array
+    {
+        return [
+            'dikirim' => 'Menunggu',
+            'diterima' => 'Menunggu Verifikasi',
+            'diproses' => 'Diproses',
+            'selesai' => 'Selesai',
+            'ditolak' => 'Ditolak',
+        ];
     }
 
     private function renderList($query, string $title, string $description, Request $request, ?string $activeLayanan = null)
@@ -256,15 +312,8 @@ class DinsosLaporanController extends Controller
             'description' => $description,
             'activeLayanan' => $activeLayanan,
             'layananList' => Laporan::LAYANAN_PJSRK,
-            'kecamatanList' => $this->kecamatanOptions($activeLayanan),
-            'statusList' => [
-                'dikirim' => 'Menunggu',
-                'diterima' => 'Menunggu Verifikasi',
-                'diproses' => 'Diproses',
-                'selesai' => 'Selesai',
-                'ditolak' => 'Ditolak',
-                'dirujuk' => 'Dirujuk',
-            ],
+            'kecamatanList' => $this->kecamatanOptions(),
+            'statusList' => $this->statusOptions(),
         ]);
     }
 

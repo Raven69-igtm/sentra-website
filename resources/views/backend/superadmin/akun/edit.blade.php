@@ -69,7 +69,7 @@
                                 <option value="admin_dinsos" {{ old('role', $akun->role) === 'admin_dinsos' ? 'selected' : '' }}>Admin Dinsos (Sosial & Rujukan)</option>
                                 <option value="superadmin" {{ old('role', $akun->role) === 'superadmin' ? 'selected' : '' }}>Superadmin (Akses Penuh Sistem)</option>
                                 <option value="user" {{ old('role', $akun->role) === 'user' ? 'selected' : '' }}>User (Masyarakat / Pelapor)</option>
-                                <option value="Pelapor Cepat" {{ old('role', $akun->role) === 'Pelapor Cepat' ? 'selected' : '' }}>Pelapor Cepat</option>
+                                <option value="guest" {{ in_array(old('role', $akun->role), ['guest', 'Pelapor Cepat'], true) ? 'selected' : '' }}>Guest / Pelapor Cepat</option>
                                 @foreach ($roles as $r)
                                     @if (!in_array($r->name, ['superadmin', 'admin', 'admin_ppa', 'admin_dinsos', 'user', 'guest']))
                                         <option value="{{ $r->name }}" {{ old('role', $akun->role) === $r->name ? 'selected' : '' }}>{{ $r->display_name }}</option>
@@ -95,7 +95,8 @@
                             <label class="fw-bold d-block">Status Akun</label>
                             <div class="d-flex align-items-center" style="min-height: 44px;">
                                 <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" name="is_active" id="isActiveEdit" value="1" {{ old('is_active', $akun->is_active ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                    <input type="hidden" name="is_active" value="0">
+                                    <input class="form-check-input" type="checkbox" name="is_active" id="isActiveEdit" value="1" {{ old('is_active', ($akun->is_active ?? true) ? '1' : '0') == '1' ? 'checked' : '' }}>
                                     <label class="form-check-label fw-bold" for="isActiveEdit">
                                         Akun Aktif
                                     </label>
@@ -110,8 +111,8 @@
                     <textarea name="alamat" class="form-control" rows="3">{{ old('alamat', $akun->alamat) }}</textarea>
                 </div>
 
-                <div class="d-flex justify-content-end align-items-center mt-4 pt-3" style="border-top: 1px solid var(--oripio-border-subtle);">
-                    <a href="{{ route('superadmin.akun.index') }}" wire:navigate class="btn btn-oripio-light btn-pill me-2">Batal</a>
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-4 pt-3" style="border-top: 1px solid var(--oripio-border-subtle);">
+                    <a href="{{ route('superadmin.akun.index') }}" wire:navigate class="btn btn-oripio-light btn-pill">Batal</a>
                     <button type="submit" class="btn btn-oripio-primary btn-pill">
                         <i class="fa fa-save me-1"></i> Simpan Perubahan
                     </button>

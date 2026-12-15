@@ -1,0 +1,43 @@
+# Caddyfile SENTRA
+# - Mode lokal / Cloudflare Tunnel: biarkan APP_DOMAIN=:80 (default)
+# - Mode VPS dengan domain sendiri: set APP_DOMAIN=sentra.pbltifnganjuk.com di .env
+#   agar Caddy otomatis menerbitkan SSL HTTPS & WSS (Let's Encrypt gratis).
+
+{
+    servers {
+        # Percayai header X-Forwarded-Proto (https) dari Cloudflare Tunnel / reverse proxy internal
+        trusted_proxies static private_ranges
+    }
+}
+
+{$APP_DOMAIN::80} {
+    root * /var/www/html/public
+    encode zstd gzip
+
+    # Batas ukuran unggahan (foto / lampiran / dokumen bukti rujukan)
+    request_body {
+        max_size 40MB
+    }
+
+    # Reverse proxy WebSocket Chat realtime (wss://domain/ws -> ws:3021)
+    @websocket {
+        path /ws /ws/*
+    }
+    handle @websocket {
+        reverse_proxy ws:3021
+    }
+
+    # Aplikasi Web Admin Livewire & REST API Laravel
+    handle {
+        php_fastcgi app:9000
+        file_server
+    }
+
+    # Header keamanan dasar
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+}

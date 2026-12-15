@@ -147,6 +147,41 @@
                                 </div>
                             @endif
 
+                            {{-- DATA PERMASALAHAN SOSIAL (PJSRK) --}}
+                            @if ($laporan->layanan_pjsrk === 'permasalahan_sosial')
+                                <div class="form-section">
+                                    <h5 class="form-section-title">
+                                        Data Permasalahan Sosial
+                                        @if ($pj->rahasia)
+                                            <span class="badge badge-warning ms-2"><i class="fa fa-lock me-1"></i>
+                                                Rahasia</span>
+                                        @endif
+                                    </h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Jenis Permasalahan</span>
+                                                <span class="detail-value">{{ $pj->jenis_permasalahan ?: '-' }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Judul Laporan</span>
+                                                <span class="detail-value">{{ $laporan->judul_tampil }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="detail-item mb-0">
+                                                <span class="detail-label">Uraian Kejadian</span>
+                                                <div class="detail-text">
+                                                    {!! nl2br(e(optional($laporan->detail_kasus)->kronologi ?: '-')) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
                             {{-- LOKASI & KONTAK (PJSRK) --}}
                             <div class="form-section">
                                 <h5 class="form-section-title">Lokasi & Kontak</h5>
@@ -191,8 +226,8 @@
                                         <div class="detail-item mb-0">
                                             <span class="detail-label">Koordinat</span>
                                             @if (!is_null($pj->latitude) && !is_null($pj->longitude))
-                                                <div class="detail-value">
-                                                    <span class="me-3">{{ $pj->latitude }}, {{ $pj->longitude }}</span>
+                                                <div class="detail-value d-flex flex-wrap align-items-center" style="gap: 8px 12px;">
+                                                    <span>{{ $pj->latitude }}, {{ $pj->longitude }}</span>
                                                     <a href="https://www.google.com/maps?q={{ $pj->latitude }},{{ $pj->longitude }}"
                                                         target="_blank" rel="noopener"
                                                         class="btn btn-instansi-soft btn-pill btn-sm">
@@ -560,6 +595,13 @@
                                 <span class="summary-key">Kategori</span>
                                 <span class="summary-value">{{ $laporan->kategori ?: '-' }}</span>
                             </div>
+                            @if (optional($laporan->detail_pjsrk)->jenis_permasalahan)
+                                <div class="summary-row">
+                                    <span class="summary-key">Jenis</span>
+                                    <span
+                                        class="summary-value">{{ $laporan->detail_pjsrk->jenis_permasalahan }}</span>
+                                </div>
+                            @endif
                             <div class="summary-row">
                                 <span class="summary-key">Kecamatan</span>
                                 <span class="summary-value">{{ $laporan->kecamatan_tampil }}</span>
@@ -584,7 +626,12 @@
                             <div class="action-stack">
                                 @if (in_array($laporan->status, ['dikirim', 'diterima'], true))
                                     <form method="POST"
-                                        action="{{ route('dinsos.laporan.verifikasi', $laporan->id_laporan) }}">
+                                        action="{{ route('dinsos.laporan.verifikasi', $laporan->id_laporan) }}"
+                                        data-confirm
+                                        data-confirm-title="Verifikasi Laporan?"
+                                        data-confirm-text="Laporan {{ $laporan->id_laporan }} akan diverifikasi dan dilanjutkan ke tahap penanganan."
+                                        data-confirm-btn="Ya, Verifikasi"
+                                        data-confirm-variant="primary">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-instansi-primary btn-pill">
@@ -595,7 +642,12 @@
 
                                 @if (in_array($laporan->status, ['dikirim', 'diterima', 'diproses'], true))
                                     <form method="POST"
-                                        action="{{ route('dinsos.laporan.proses', $laporan->id_laporan) }}">
+                                        action="{{ route('dinsos.laporan.proses', $laporan->id_laporan) }}"
+                                        data-confirm
+                                        data-confirm-title="Tandai Sedang Diproses?"
+                                        data-confirm-text="Status laporan {{ $laporan->id_laporan }} akan diperbarui menjadi sedang diproses."
+                                        data-confirm-btn="Ya, Tandai Diproses"
+                                        data-confirm-variant="primary">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-instansi-soft btn-pill">
@@ -604,9 +656,14 @@
                                     </form>
                                 @endif
 
-                                @if (in_array($laporan->status, ['diproses', 'diterima'], true))
+                                @if ($laporan->status === 'diproses')
                                     <form method="POST"
-                                        action="{{ route('dinsos.laporan.selesai', $laporan->id_laporan) }}">
+                                        action="{{ route('dinsos.laporan.selesai', $laporan->id_laporan) }}"
+                                        data-confirm
+                                        data-confirm-title="Selesaikan Laporan?"
+                                        data-confirm-text="Laporan {{ $laporan->id_laporan }} akan ditandai selesai dan dipindahkan ke arsip."
+                                        data-confirm-btn="Ya, Selesaikan"
+                                        data-confirm-variant="primary">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-hijau btn-pill">
@@ -624,7 +681,7 @@
                                     </button>
                                 @endif
 
-                                <a href="{{ route('dinsos.laporan.index') }}" class="btn btn-light btn-pill">
+                                <a href="{{ route('dinsos.laporan.index') }}" wire:navigate class="btn btn-light btn-pill">
                                     <i class="fa fa-arrow-left"></i> Kembali ke Daftar
                                 </a>
                             </div>
@@ -698,28 +755,122 @@
             border-radius: .5rem;
             border: 1px solid rgba(0, 0, 0, .1);
         }
+
+        /* Gaya modal ditulis per-id karena tema global memakai .modal-header
+           berlatar gelap dan .modal-title berwarna #EEEEEE, sehingga judul dan
+           tombol tutupnya tidak terbaca. */
+        #rejectModal {
+            z-index: 1060;
+        }
+
+        #rejectModal .modal-content {
+            border: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 24px 48px rgba(16, 24, 40, .18);
+        }
+
+        #rejectModal .modal-header {
+            background: var(--i-primary, #b45309);
+            border: 0;
+            padding: 18px 22px;
+        }
+
+        #rejectModal .modal-title {
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        #rejectModal .modal-header .close {
+            margin: 0;
+            padding: 0;
+            color: #fff;
+            opacity: .85;
+            text-shadow: none;
+            font-size: 1.6rem;
+            line-height: 1;
+        }
+
+        #rejectModal .modal-header .close:hover {
+            color: #fff;
+            opacity: 1;
+        }
+
+        #rejectModal .modal-body {
+            padding: 20px 22px;
+            max-height: none;
+            overflow-y: visible;
+        }
+
+        #rejectModal .modal-footer {
+            border: 0;
+            padding: 0 22px 20px;
+            flex-direction: row;
+            gap: 8px;
+        }
     </style>
 @endpush
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var modal = document.getElementById('rejectModal');
+        // Skrip dapat dieksekusi ulang oleh Livewire (soft navigation). Dibungkus
+        // IIFE dan langsung dijalankan karena elemen halaman sudah terpasang
+        // (event DOMContentLoaded tidak lagi terpicu setelah navigasi).
+        (function() {
+            var modalEl = document.getElementById('rejectModal');
             var form = document.getElementById('rejectForm');
             var description = document.getElementById('rejectDescription');
 
+            // Modal dipindah ke <body> agar tidak terkurung di dalam
+            // #main-wrapper/.content-body yang memiliki overflow dan stacking
+            // context sendiri (penyebab modal terpotong atau tertimpa lapisan).
+            if (modalEl && modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+
+            var $modal = window.jQuery ? window.jQuery(modalEl) : null;
+
+            // Plugin Bootstrap (jQuery.fn.modal) baru tersedia setelah
+            // global.min.js dimuat di akhir layout, sedangkan skrip halaman ini
+            // berjalan lebih dulu. Karena itu ketersediaannya diperiksa saat
+            // tombol diklik, bukan saat halaman dipasang.
+            function modalPlugin() {
+                return $modal && typeof $modal.modal === 'function' ? $modal : null;
+            }
+
+            function showRejectModal(button) {
+                form.action = button.dataset.action;
+                description.textContent = 'Tambahkan alasan penolakan untuk tiket ' + button.dataset.ticket + '.';
+
+                // Dibuka manual supaya tidak bergantung pada data-api tema.
+                var $instance = modalPlugin();
+                if ($instance) {
+                    $instance.modal('show');
+                    return;
+                }
+
+                // Fallback tanpa plugin Bootstrap.
+                modalEl.classList.add('show');
+                modalEl.style.display = 'block';
+                modalEl.removeAttribute('aria-hidden');
+            }
+
+            // Tombol "Tolak Laporan" pada halaman detail.
             document.querySelectorAll('.js-reject').forEach(function(button) {
-                button.addEventListener('click', function() {
-                    form.action = button.dataset.action;
-                    description.textContent = 'Tambahkan alasan penolakan untuk tiket ' + button.dataset.ticket + '.';
+                button.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    showRejectModal(button);
                 });
             });
 
-            if (window.jQuery) {
-                window.jQuery(modal).on('hidden.bs.modal', function() {
+            if ($modal) {
+                $modal.on('hidden.bs.modal', function() {
                     form.reset();
+                    form.removeAttribute('action');
                 });
             }
-        });
+        })();
     </script>
 @endpush

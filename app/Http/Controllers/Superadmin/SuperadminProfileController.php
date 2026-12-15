@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Akun;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,12 +28,14 @@ class SuperadminProfileController extends Controller
      */
     public function update(Request $request)
     {
+        /** @var Akun $user */
         $user = Auth::user();
 
         $validated = $request->validate([
             'nama' => 'required|string|max:50',
             'email' => ['required', 'email', 'max:100', Rule::unique('akun', 'email')->ignore($user->id_akun, 'id_akun')],
             'notelp' => 'required|string|max:20',
+            'avatar' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'nama.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -39,7 +43,35 @@ class SuperadminProfileController extends Controller
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
             'notelp.required' => 'Nomor telepon wajib diisi.',
             'notelp.max' => 'Nomor telepon maksimal 20 karakter.',
+            'avatar.mimes' => 'Foto profil harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto profil maksimal 2 MB.',
         ]);
+
+        if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            $imageInfo = @getimagesize($file->getRealPath());
+            if ($imageInfo === false) {
+                return back()
+                    ->withErrors(['avatar' => 'Berkas yang diunggah bukan gambar yang valid.'])
+                    ->withInput();
+            }
+
+            $destDir = public_path('uploads/avatars');
+            if (! is_dir($destDir)) {
+                @mkdir($destDir, 0755, true);
+            }
+
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $ext = 'png';
+            }
+
+            $filename = 'avatar_' . $user->id_akun . '_' . Str::random(10) . '.' . $ext;
+            $file->move($destDir, $filename);
+
+            $user->deleteLocalAvatar();
+            $user->avatar = 'uploads/avatars/' . $filename;
+        }
 
         $user->nama = $validated['nama'];
         $user->email = $validated['email'];
@@ -50,6 +82,23 @@ class SuperadminProfileController extends Controller
 
         return redirect()->route('superadmin.profile.edit')
             ->with('success', 'Data profil berhasil diperbarui.');
+    }
+    
+    public function destroyAvatar()
+    {
+        /** @var Akun $user */
+        $user = Auth::user();
+
+        if (! empty($user->avatar)) {
+            $user->deleteLocalAvatar();
+            $user->avatar = null;
+            $user->save();
+
+            ActivityLog::record('data', 'Menghapus foto profil sendiri.', 'akun', "akun-{$user->id_akun}");
+        }
+
+        return redirect()->route('superadmin.profile.edit')
+            ->with('success', 'Foto profil berhasil dihapus.');
     }
 
     /**

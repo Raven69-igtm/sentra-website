@@ -21,24 +21,29 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
     <!-- CSS Files -->
-    <link id="pagestyle" href="{{ 'backend/assets/css/material-dashboard.css?v=3.2.0' }}" rel="stylesheet" />
+    <link id="pagestyle" href="{{ asset('backend/assets/css/material-dashboard.css?v=3.2.0') }}" rel="stylesheet" />
+    <link href="{{ asset('backend/assets/css/login-motion.css') }}?v={{ filemtime(public_path('backend/assets/css/login-motion.css')) }}" rel="stylesheet" />
 </head>
 
 <body class="">
     <main class="main-content mt-0">
         <section>
-            <div class="page-header min-vh-100">
+            <div class="page-header min-vh-100 auth-page-header">
                 <div class="container">
                     <div class="row">
 
                         <div
                             class="col-7 d-lg-flex d-none h-100 my-auto pe-0 position-absolute top-0 start-0 text-center justify-content-center flex-column">
                             <div class="position-relative bg-gradient-primary h-100 m-1 px-7 border-radius-lg d-flex flex-column justify-content-center"
-                                style="background-image: url('backend/assets/img/illustrations/password.png'); background-size: cover; background-position: center;">
+                                style="background-image: url('{{ asset('backend/assets/img/illustrations/password.png') }}'); background-size: cover; background-position: center;">
                             </div>
                         </div>
 
-                        <div class="col-xl-5 col-lg-5 col-md-7 d-flex flex-column ms-auto me-auto ms-lg-auto me-lg-0">
+                        <div class="col-xl-5 col-lg-5 col-md-8 d-flex flex-column ms-auto me-auto ms-lg-auto me-lg-0 auth-form-col">
+                            <div class="auth-mobile-brand d-lg-none">
+                                <img src="{{ asset('backend/assets/img/logo-sentra.png') }}" alt="Logo SENTRA">
+                                <p class="auth-mobile-brand__name">SENTRA</p>
+                            </div>
                             <div class="card-header ms-3">
                                 <h3 class="font-weight-bolder custom-title">Reset Password</h3>
                                 <p class="mb-0 custom-subtitle">Masukkan Email untuk mendapatkan kode OTP</p>
@@ -78,12 +83,6 @@
             </div>
         </section>
     </main>
-    <script>
-        document.getElementById('togglePassword').addEventListener('change', function() {
-            const passwordInput = document.getElementById('passwordInput');
-            passwordInput.type = this.checked ? 'text' : 'password';
-        });
-    </script>
     <!--   Core JS Files   -->
     <script src="{{ 'backend/assets/js/core/popper.min.js' }}"></script>
     <script src="{{ 'backend/assets/js/core/bootstrap.min.js' }}"></script>

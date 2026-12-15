@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Models\Akun;
+use App\Models\Laporan;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
@@ -16,190 +19,182 @@ class DashboardController extends Controller
             return redirect()->route('dinsos.dashboard');
         }
 
-        // Mendapatkan tahun dari request atau menggunakan tahun saat ini
-        $tahun_aktif = $request->input('tahun', Carbon::now()->year);
-        
-        // Mendapatkan list tahun untuk filter (5 tahun ke belakang)
-        $tahun_list = [];
-        $tahun_sekarang = Carbon::now()->year;
+        $tahunAktif = $this->resolveTahun($request);
+        $data = $this->buildDashboardData($tahunAktif, Auth::user());
+
+        return view('backend.layout.page_admin.dashboard', $data);
+    }
+
+    /**
+     * Endpoint JSON ringan untuk pembaruan realtime (polling 5 detik)
+     * grafik, KPI, sebaran kategori, dan 5 laporan terbaru Admin PPA.
+     */
+    public function stats(Request $request): JsonResponse
+    {
+        if (Auth::check() && Auth::user()->isAdminDinsos()) {
+            abort(403, 'Admin Dinsos tidak memiliki akses ke statistik dashboard PPA.');
+        }
+
+        $tahunAktif = $this->resolveTahun($request);
+        $data = $this->buildDashboardData($tahunAktif, Auth::user());
+
+        return response()->json([
+            'tahun_aktif' => $data['tahun_aktif'],
+            'bulan' => $data['bulan'],
+            'series' => $data['series'],
+            'kpi' => [
+                'total_masuk' => $data['total_masuk'],
+                'total_diproses' => $data['total_diproses'],
+                'total_selesai' => $data['total_selesai'],
+                'total_dirujuk' => $data['total_dirujuk'],
+            ],
+            'kategori_list' => $data['kategori_list'],
+            'laporan_terbaru' => $data['laporan_terbaru_payload'],
+            'fingerprint' => $data['fingerprint'],
+            'synced_at' => $data['synced_at'],
+        ], 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        ]);
+    }
+
+    private function resolveTahun(Request $request): int
+    {
+        $tahunSekarang = (int) Carbon::now()->year;
+        $requested = (int) $request->input('tahun', $tahunSekarang);
+
+        if ($requested < 2000 || $requested > $tahunSekarang + 1) {
+            return $tahunSekarang;
+        }
+
+        return $requested;
+    }
+
+    /**
+     * Kumpulkan seluruh metrik Dashboard Admin PPA hanya dalam 3 query agregasi
+     * ringan (menggantikan 81 query per-bulan sebelumnya) dan terisolasi penuh
+     * pada scope Laporan::ppa().
+     *
+     * @return array<string, mixed>
+     */
+    private function buildDashboardData(int $tahunAktif, Akun $user): array
+    {
+        $tahunSekarang = (int) Carbon::now()->year;
+        $tahunList = [];
         for ($i = 0; $i <= 5; $i++) {
-            $tahun_list[] = $tahun_sekarang - $i;
+            $tahunList[] = $tahunSekarang - $i;
         }
-        
-        // Mengambil data bulan untuk chart
-        $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        
-        // Inisialisasi array data untuk setiap kategori (untuk chart bulanan)
-        $data_kekerasan_fisik = [];
-        $data_kekerasan_psikis = [];
-        $data_kekerasan_seksual = [];
-        $data_penelantaran = [];
-        $data_eksploitasi = [];
-        $data_tppo = [];
-        
-        // Mengambil data laporan untuk setiap bulan dan setiap kategori dengan status selesai
-        for ($i = 0; $i < 12; $i++) {
-            // Kekerasan Fisik
-            $data_kekerasan_fisik[$i] = DB::table('laporan')
-                ->where('kategori', 'Kekerasan Fisik')
-                ->whereIn('status', ['selesai', 'dirujuk'])
-                ->whereMonth('created_at', $i + 1)
-                ->whereYear('created_at', $tahun_aktif)
-                ->count();
-            
-            // Kekerasan Psikis
-            $data_kekerasan_psikis[$i] = DB::table('laporan')
-                ->where('kategori', 'Kekerasan Psikis')
-                ->whereIn('status', ['selesai', 'dirujuk'])
-                ->whereMonth('created_at', $i + 1)
-                ->whereYear('created_at', $tahun_aktif)
-                ->count();
-            
-            // Kekerasan Seksual
-            $data_kekerasan_seksual[$i] = DB::table('laporan')
-                ->where('kategori', 'Kekerasan Seksual')
-                ->whereIn('status', ['selesai', 'dirujuk'])
-                ->whereMonth('created_at', $i + 1)
-                ->whereYear('created_at', $tahun_aktif)
-                ->count();
-            
-            // Penelantaran
-            $data_penelantaran[$i] = DB::table('laporan')
-                ->where('kategori', 'Penelantaran')
-                ->whereIn('status', ['selesai', 'dirujuk'])
-                ->whereMonth('created_at', $i + 1)
-                ->whereYear('created_at', $tahun_aktif)
-                ->count();
-            
-            // Eksploitasi
-            $data_eksploitasi[$i] = DB::table('laporan')
-                ->where('kategori', 'Eksploitasi')
-                ->whereIn('status', ['selesai', 'dirujuk'])
-                ->whereMonth('created_at', $i + 1)
-                ->whereYear('created_at', $tahun_aktif)
-                ->count();
-        
-            // TPPO
-            $data_tppo[$i] = DB::table('laporan')
-                ->where('kategori', 'TPPO')
-                ->whereIn('status', ['selesai', 'dirujuk'])
-                ->whereMonth('created_at', $i + 1)
-                ->whereYear('created_at', $tahun_aktif)
-                ->count();
+        if (! in_array($tahunAktif, $tahunList, true)) {
+            $tahunList[] = $tahunAktif;
+            rsort($tahunList);
         }
-        
-        // Menghitung total laporan dengan status selesai untuk setiap kategori dalam tahun aktif
-        $total_kekerasan_fisik = DB::table('laporan')
-            ->where('kategori', 'Kekerasan Fisik')
-            ->whereIn('status', ['selesai', 'dirujuk'])
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
-            
-        $kekerasan_psikis = DB::table('laporan')
-            ->where('kategori', 'Kekerasan Psikis')
-            ->whereIn('status', ['selesai', 'dirujuk'])
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
-            
-        $kekerasan_seksual = DB::table('laporan')
-            ->where('kategori', 'Kekerasan Seksual')
-            ->whereIn('status', ['selesai', 'dirujuk'])
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
-            
-        $penelantaran = DB::table('laporan')
-            ->where('kategori', 'Penelantaran')
-            ->whereIn('status', ['selesai', 'dirujuk'])
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
-            
-        $eksploitasi = DB::table('laporan')
-            ->where('kategori', 'Eksploitasi')
-            ->whereIn('status', ['selesai', 'dirujuk'])
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
-            
-        $tppo = DB::table('laporan')
-            ->where('kategori', 'TPPO')
-            ->whereIn('status', ['selesai', 'dirujuk'])
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
 
-        $total_dirujuk = DB::table('laporan')
-            ->where('status', 'dirujuk')
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
+        $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $kategoriPpa = Laporan::PPA_CATEGORIES;
 
-        // KPI dashboard: total laporan masuk (semua status) dan yang sedang
-        // diproses pada tahun aktif. Kategori mengikuti 6 kategori grafik
-        // agar angka kartu selalu konsisten dengan chart di bawahnya.
-        $kategori_chart = [
-            'Kekerasan Fisik',
-            'Kekerasan Psikis',
-            'Kekerasan Seksual',
-            'Penelantaran',
-            'Eksploitasi',
-            'TPPO',
-        ];
+        // 1. Agregasi bulanan per 5 kategori resmi PPA (status selesai & dirujuk) — 1 query
+        $monthlyRows = Laporan::ppa()
+            ->selectRaw('MONTH(created_at) AS bulan, kategori, COUNT(*) AS total')
+            ->whereIn('kategori', $kategoriPpa)
+            ->whereIn('status', ['selesai', 'dirujuk'])
+            ->whereYear('created_at', $tahunAktif)
+            ->groupBy(DB::raw('MONTH(created_at)'), 'kategori')
+            ->get();
 
-        $total_masuk = DB::table('laporan')
-            ->whereIn('kategori', $kategori_chart)
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
+        $monthlyMap = [];
+        $kategoriTotals = [];
+        foreach ($kategoriPpa as $kat) {
+            $monthlyMap[$kat] = array_fill(0, 12, 0);
+            $kategoriTotals[$kat] = 0;
+        }
 
-        $total_diproses = DB::table('laporan')
-            ->whereIn('kategori', $kategori_chart)
-            ->where('status', 'diproses')
-            ->whereYear('created_at', $tahun_aktif)
-            ->count();
+        foreach ($monthlyRows as $row) {
+            $kat = (string) $row->kategori;
+            $idx = ((int) $row->bulan) - 1;
+            $count = (int) $row->total;
+            if (isset($monthlyMap[$kat]) && $idx >= 0 && $idx < 12) {
+                $monthlyMap[$kat][$idx] = $count;
+                $kategoriTotals[$kat] += $count;
+            }
+        }
 
-        // Laporan terbaru yang menjadi kewenangan instansi ini (scope forUser).
-        $laporan_terbaru = \App\Models\Laporan::forUser(Auth::user())
+        // 2. Agregasi 4 KPI status PPA (termasuk laporan mobile berkategori 'unset') — 1 query
+        $statusCounts = Laporan::ppa()
+            ->selectRaw('status, COUNT(*) AS total')
+            ->whereYear('created_at', $tahunAktif)
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $totalMasuk = (int) $statusCounts->sum();
+        $totalDiproses = (int) ($statusCounts['diproses'] ?? 0);
+        $totalSelesai = (int) ($statusCounts['selesai'] ?? 0);
+        $totalDirujuk = (int) ($statusCounts['dirujuk'] ?? 0);
+
+        $totalSelesaiDanDirujukKategori = array_sum($kategoriTotals);
+
+        $series = [];
+        $kategoriList = [];
+        foreach ($kategoriPpa as $kat) {
+            $total = $kategoriTotals[$kat];
+            $persen = $totalSelesaiDanDirujukKategori > 0
+                ? round(($total / $totalSelesaiDanDirujukKategori) * 100, 1)
+                : 0.0;
+
+            $series[] = [
+                'label' => $kat,
+                'data' => $monthlyMap[$kat],
+            ];
+
+            $kategoriList[] = [
+                'label' => $kat,
+                'total' => $total,
+                'persen' => $persen,
+            ];
+        }
+
+        // 3. 5 laporan terbaru dalam kewenangan instansi PPA (eager load untuk judul_tampil) — 1 query
+        $laporanTerbaru = Laporan::forUser($user)
+            ->with(['detail_pelapor', 'detail_penerima_manfaat', 'detail_kasus'])
             ->orderByDesc('created_at')
             ->limit(5)
             ->get();
 
-        // Menghitung total semua laporan selesai untuk persentase
-        $total_laporan = $total_kekerasan_fisik + $kekerasan_psikis + $kekerasan_seksual + 
-                         $penelantaran + $eksploitasi + $tppo;
-        
-        // Menghitung persentase untuk setiap kategori
-        $persen_kekerasan_fisik = $total_laporan > 0 ? ($total_kekerasan_fisik / $total_laporan) * 100 : 0;
-        $persen_kekerasan_psikis = $total_laporan > 0 ? ($kekerasan_psikis / $total_laporan) * 100 : 0;
-        $persen_kekerasan_seksual = $total_laporan > 0 ? ($kekerasan_seksual / $total_laporan) * 100 : 0;
-        $persen_penelantaran = $total_laporan > 0 ? ($penelantaran / $total_laporan) * 100 : 0;
-        $persen_eksploitasi = $total_laporan > 0 ? ($eksploitasi / $total_laporan) * 100 : 0;
-        $persen_tppo = $total_laporan > 0 ? ($tppo / $total_laporan) * 100 : 0;
-        
-        return view('backend.layout.page_admin.dashboard', [
-            'tahun_aktif' => $tahun_aktif,
-            'tahun_list' => $tahun_list,
+        $laporanTerbaruPayload = $laporanTerbaru->map(function (Laporan $laporan) {
+            return [
+                'id_laporan' => (string) $laporan->id_laporan,
+                'judul' => Str::limit((string) $laporan->judul_tampil, 46),
+                'kategori' => $laporan->kategori && $laporan->kategori !== 'unset'
+                    ? (string) $laporan->kategori
+                    : 'Belum Diklasifikasi',
+                'status' => (string) $laporan->status,
+                'tanggal' => optional($laporan->created_at)->format('d M Y, H:i') ?? '-',
+                'detail_url' => route('laporan.show', $laporan->id_laporan),
+            ];
+        })->values()->all();
+
+        $fingerprint = md5((string) json_encode([
+            'tahun' => $tahunAktif,
+            'series' => $series,
+            'kpi' => [$totalMasuk, $totalDiproses, $totalSelesai, $totalDirujuk],
+            'kategori' => $kategoriList,
+            'latest' => $laporanTerbaruPayload,
+        ]));
+
+        $syncedAt = Carbon::now('Asia/Jakarta')->format('H:i:s') . ' WIB';
+
+        return [
+            'tahun_aktif' => $tahunAktif,
+            'tahun_list' => $tahunList,
             'bulan' => $bulan,
-            // Data untuk chart bulanan
-            'data_kekerasan_fisik' => $data_kekerasan_fisik,
-            'data_kekerasan_psikis' => $data_kekerasan_psikis,
-            'data_kekerasan_seksual' => $data_kekerasan_seksual,
-            'data_penelantaran' => $data_penelantaran,
-            'data_eksploitasi' => $data_eksploitasi,
-            'data_tppo' => $data_tppo,
-            // Data untuk widget panel (menggunakan nama yang berbeda untuk total_kekerasan_fisik)
-            'data_kekerasan_fisik_total' => $total_kekerasan_fisik, // Mengubah key agar tidak konflik
-            'kekerasan_psikis' => $kekerasan_psikis,
-            'kekerasan_seksual' => $kekerasan_seksual,
-            'penelantaran' => $penelantaran,
-            'eksploitasi' => $eksploitasi,
-            'tppo' => $tppo,
-            'total_dirujuk' => $total_dirujuk,
-            'total_masuk' => $total_masuk,
-            'total_diproses' => $total_diproses,
-            'total_selesai' => $total_laporan,
-            'laporan_terbaru' => $laporan_terbaru,
-            'persen_kekerasan_fisik' => round($persen_kekerasan_fisik, 1),
-            'persen_kekerasan_psikis' => round($persen_kekerasan_psikis, 1),
-            'persen_kekerasan_seksual' => round($persen_kekerasan_seksual, 1),
-            'persen_penelantaran' => round($persen_penelantaran, 1),
-            'persen_eksploitasi' => round($persen_eksploitasi, 1),
-            'persen_tppo' => round($persen_tppo, 1),
-        ]);
+            'series' => $series,
+            'kategori_list' => $kategoriList,
+            'total_masuk' => $totalMasuk,
+            'total_diproses' => $totalDiproses,
+            'total_selesai' => $totalSelesai,
+            'total_dirujuk' => $totalDirujuk,
+            'laporan_terbaru' => $laporanTerbaru,
+            'laporan_terbaru_payload' => $laporanTerbaruPayload,
+            'fingerprint' => $fingerprint,
+            'synced_at' => $syncedAt,
+        ];
     }
 }

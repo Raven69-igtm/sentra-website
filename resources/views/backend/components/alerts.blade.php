@@ -2,7 +2,15 @@
      Dipakai lewat @include('backend.components.alerts') di setiap halaman. --}}
 @if (session('success'))
     <div class="app-alert app-alert-success">
-        <span><i class="fa fa-circle-check me-2"></i>{{ session('success') }}</span>
+        <span class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+            <span><i class="fa fa-circle-check me-2"></i>{{ session('success') }}</span>
+            @if (session('rujukan_surat_url'))
+                <a href="{{ session('rujukan_surat_url') }}" target="_blank" rel="noopener"
+                    class="btn btn-sm btn-light btn-pill font-weight-bold">
+                    <i class="fas fa-print mr-1"></i> Cetak / Simpan Surat Rujukan
+                </a>
+            @endif
+        </span>
         <button type="button" class="close" data-dismiss="alert" aria-label="Tutup">
             <span aria-hidden="true">&times;</span>
         </button>

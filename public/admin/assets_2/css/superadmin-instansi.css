@@ -1,0 +1,1020 @@
+/* ============================================================
+   SENTRA — SUPERADMIN CONSOLE ARCHITECTURAL THEME
+   Selaras dengan Design System Institusional Admin PPA & Dinsos:
+   - Tipografi IBM Plex Sans + JetBrains Mono (angka & metrik tabular)
+   - Kanvas warm alabaster (#f4f3ee), permukaan #ffffff, border #e2e0d8
+   - Aksen Deep Emerald (#0d5c3b) + pembeda halus Slate (#1e293b)
+   - Geometri arsitektural (kartu 10px, kontrol 8px, badge 6px, nol dot-pill)
+   - Koreografi motion: Odometer Angka Bergulir Vertikal, [data-reveal],
+     bar progres kiri->kanan, dan [data-stagger-rows]
+   Dimuat SETELAH style bawaan superadmin_layout.blade.php.
+   ============================================================ */
+
+:root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
+    --border: #e6eaf0;
+    --border-subtle: #f1f5f9;
+    --input-border: #cbd5e1;
+
+    --text: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+
+    --primary: #059669;
+    --primary-hover: #047857;
+    --primary-soft: #ecfdf5;
+    --primary-ink: #065f46;
+    --primary-ring: rgba(5, 150, 105, 0.2);
+
+    --sa-slate: #065f46;
+    --sa-slate-soft: #ecfdf5;
+
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warning-bg: #fef3c7;
+    --warning-fg: #b45309;
+    --warning-bd: #fde68a;
+    --danger-bg: #fee2e2;
+    --danger-fg: #b91c1c;
+    --danger-bd: #fecaca;
+    --info-bg: #e0f2fe;
+    --info-fg: #0369a1;
+    --info-bd: #bae6fd;
+    --slate-bg: #f1f5f9;
+    --slate-fg: #475569;
+    --slate-bd: #e2e8f0;
+
+    --radius: 10px;
+    --radius-sm: 8px;
+    --radius-tag: 6px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
+    --shadow-hover: 0 4px 14px rgba(15, 23, 42, 0.07);
+    --shadow-ink: rgba(15, 23, 42, 0.08);
+
+    --oripio-bg: var(--bg);
+    --oripio-card: var(--surface);
+    --oripio-primary: var(--primary);
+    --oripio-primary-hover: var(--primary-hover);
+    --oripio-brand: var(--primary-ink);
+    --oripio-mint: var(--primary);
+    --oripio-mint-light: var(--primary-soft);
+    --oripio-mint-subtle: var(--surface-muted);
+    --oripio-text-main: var(--text);
+    --oripio-text-muted: var(--text-muted);
+    --oripio-border: var(--border);
+    --oripio-border-subtle: var(--border-subtle);
+    --oripio-radius: 10px;
+    --oripio-radius-sm: 8px;
+    --oripio-shadow: var(--shadow);
+    --oripio-shadow-hover: var(--shadow-hover);
+    --oripio-sidebar: 256px;
+    --oripio-header: 64px;
+
+    --sa-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --sa-mono: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    :root {
+        --oripio-sidebar: 240px;
+    }
+}
+
+/* ------------------------------------------------------------
+   1. BASE & TYPOGRAPHY
+   ------------------------------------------------------------ */
+body {
+    font-family: var(--sa-font) !important;
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--sa-font) !important;
+    color: var(--text);
+}
+
+code,
+.sa-mono,
+.sa-number,
+.sa-date-chip,
+.sa-legend-percent,
+.sa-legend-title-total,
+.sa-panel-caption {
+    font-family: var(--sa-mono) !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------
+   2. TOPBAR & BRAND HEADER (64px, bersih tanpa shadow berat)
+   Catatan: JANGAN paksa width/top/padding !important di luar state
+   agar #main-wrapper.menu-toggle (collapse desktop 3.75rem) dan
+   mobile drawer (< 992px) di superadmin_layout.blade.php bekerja penuh.
+   ------------------------------------------------------------ */
+#main-wrapper .nav-header {
+    height: var(--oripio-header) !important;
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-right: 1px solid var(--border) !important;
+    box-shadow: none !important;
+}
+
+@media (min-width: 992px) {
+    #main-wrapper:not(.menu-toggle) .nav-header .brand-logo {
+        padding-left: 18px !important;
+        padding-right: 46px !important;
+    }
+
+    #main-wrapper:not(.menu-toggle) .nav-header .brand-logo img {
+        height: 40px !important;
+        width: auto !important;
+    }
+}
+
+#main-wrapper .nav-header .brand-title .sa-brand-title-name {
+    font-family: var(--sa-font) !important;
+    font-size: 1.32rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    color: var(--text) !important;
+    line-height: 1.15 !important;
+    display: block;
+}
+
+#main-wrapper .header {
+    height: var(--oripio-header) !important;
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    box-shadow: none !important;
+}
+
+#main-wrapper .content-body {
+    background: var(--bg) !important;
+}
+
+@media (min-width: 992px) {
+    #main-wrapper .content-body {
+        padding-top: calc(var(--oripio-header) + 20px) !important;
+    }
+}
+
+/* Tombol Profil Topbar: arsitektural 8px, tanpa kapsul & tanpa titik hijau */
+.sa-profile-trigger {
+    padding: 5px 10px 5px 6px !important;
+    border-radius: 8px !important;
+    background: var(--surface-muted) !important;
+    border: 1px solid var(--border) !important;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.sa-profile-trigger:hover {
+    border-color: var(--input-border) !important;
+    background: #f1f5f9 !important;
+}
+
+.sa-profile-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 6px !important;
+    object-fit: cover;
+}
+
+.sa-profile-dropdown {
+    min-width: 236px !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: 0 10px 28px rgba(20, 26, 23, 0.10) !important;
+    padding: 6px !important;
+}
+
+.sa-profile-dropdown .dropdown-item {
+    border-radius: 6px !important;
+    font-size: 0.84rem !important;
+    font-weight: 500;
+    padding: 8px 12px !important;
+}
+
+.sa-profile-dropdown .dropdown-item:hover {
+    background: var(--surface-muted) !important;
+}
+
+/* ------------------------------------------------------------
+   3. SIDEBAR PUTIH BERSIH ARSITEKTURAL (selaras PPA & Dinsos)
+   ------------------------------------------------------------ */
+#main-wrapper .quixnav.superadmin-sidebar {
+    background: var(--surface) !important;
+    border-right: 1px solid var(--border) !important;
+    box-shadow: none !important;
+}
+
+#main-wrapper .quixnav .sidebar-section-label {
+    font-family: var(--sa-mono) !important;
+    font-size: 0.64rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.09em !important;
+    text-transform: uppercase !important;
+    color: #94a3b8 !important;
+    padding: 14px 18px 6px !important;
+}
+
+#main-wrapper .quixnav .metismenu > li > a {
+    position: relative;
+    margin: 2px 10px;
+    padding: 9px 12px;
+    border-radius: 8px !important;
+    font-size: 0.875rem !important;
+    font-weight: 500 !important;
+    color: var(--text-secondary) !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+#main-wrapper .quixnav .metismenu > li > a:hover {
+    background: #f1f5f9 !important;
+    color: var(--text) !important;
+}
+
+#main-wrapper .quixnav .metismenu > li.mm-active > a,
+#main-wrapper .quixnav .metismenu > li > a.mm-active {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+/* Indikator bar vertikal arsitektural di sisi kiri item aktif (hanya saat sidebar terbuka) */
+#main-wrapper .quixnav .metismenu > li.mm-active > a::before,
+#main-wrapper .quixnav .metismenu > li > a.mm-active::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--primary);
+}
+
+@media (min-width: 992px) {
+    #main-wrapper.menu-toggle .nav-header {
+        width: 3.75rem !important;
+    }
+
+    #main-wrapper.menu-toggle .quixnav.superadmin-sidebar {
+        width: 3.75rem !important;
+    }
+
+    #main-wrapper.menu-toggle .quixnav .metismenu > li > a {
+        margin: 2px 0 !important;
+        padding: 0 !important;
+    }
+
+    #main-wrapper.menu-toggle .quixnav .metismenu > li.mm-active > a::before,
+    #main-wrapper.menu-toggle .quixnav .metismenu > li > a.mm-active::before {
+        display: none !important;
+    }
+}
+
+#main-wrapper .quixnav .metismenu > li.mm-active > a .sidebar-nav__icon,
+#main-wrapper .quixnav .metismenu > li > a.mm-active .sidebar-nav__icon {
+    color: var(--primary) !important;
+}
+
+#main-wrapper .quixnav .metismenu .badge,
+#main-wrapper .quixnav .sa-nav-count {
+    font-family: var(--sa-mono) !important;
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    padding: 2px 7px !important;
+    background: var(--slate-bg) !important;
+    color: var(--slate-fg) !important;
+    border: 1px solid var(--slate-bd) !important;
+}
+
+#main-wrapper .quixnav .metismenu > li.mm-active > a .badge,
+#main-wrapper .quixnav .metismenu > li.mm-active > a .sa-nav-count {
+    background: #ffffff !important;
+    color: var(--primary) !important;
+    border-color: var(--success-bd) !important;
+}
+
+#main-wrapper .quixnav .sidebar-nav__submenu a {
+    border-radius: 7px !important;
+    font-size: 0.825rem !important;
+    padding: 7px 12px 7px 38px !important;
+    margin: 1px 10px !important;
+    color: var(--text-muted) !important;
+}
+
+#main-wrapper .quixnav .sidebar-nav__submenu a:hover {
+    background: #f1f5f9 !important;
+    color: var(--text) !important;
+}
+
+#main-wrapper .quixnav .sidebar-nav__submenu a.mm-active {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+    font-weight: 600 !important;
+}
+
+/* ------------------------------------------------------------
+   4. PAGE HEADER & CARDS (10px arsitektural)
+   ------------------------------------------------------------ */
+.page-head .sa-page-title,
+.sa-dashboard-title {
+    font-family: var(--sa-font) !important;
+    font-size: 1.5rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--text) !important;
+    line-height: 1.25;
+}
+
+.page-head .sa-page-subtitle,
+.sa-dashboard-subtitle {
+    font-size: 0.875rem !important;
+    color: var(--text-muted) !important;
+}
+
+.sa-date-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    box-shadow: var(--shadow);
+}
+
+.sa-date-chip i {
+    color: var(--primary);
+    font-size: 0.8rem;
+}
+
+#main-wrapper .card,
+#main-wrapper .sa-card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: var(--shadow) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+#main-wrapper .sa-card:hover {
+    border-color: #cbd5e1 !important;
+    box-shadow: var(--shadow-hover) !important;
+}
+
+#main-wrapper .sa-card-header,
+#main-wrapper .card > .card-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    border-top-left-radius: var(--radius) !important;
+    border-top-right-radius: var(--radius) !important;
+    padding: 14px 18px !important;
+}
+
+#main-wrapper .sa-card-title,
+#main-wrapper .sa-panel-title {
+    font-size: 0.96rem !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+    letter-spacing: -0.01em;
+}
+
+#main-wrapper .sa-panel-caption {
+    font-size: 0.74rem !important;
+    color: var(--text-muted) !important;
+}
+
+/* ------------------------------------------------------------
+   5. DASHBOARD KPI CARDS & ODOMETER REEL
+   ------------------------------------------------------------ */
+#main-wrapper .sa-label {
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    color: var(--text-muted) !important;
+    margin-bottom: 6px;
+}
+
+#main-wrapper .sa-number {
+    font-size: 1.85rem !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.15 !important;
+}
+
+#main-wrapper .sa-hint {
+    font-size: 0.78rem !important;
+    color: var(--text-muted) !important;
+    margin-top: 6px;
+}
+
+#main-wrapper .sa-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 1.05rem !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+}
+
+#main-wrapper .sa-icon-info {
+    background: var(--info-bg) !important;
+    color: var(--info-fg) !important;
+    border: 1px solid var(--info-bd);
+}
+
+#main-wrapper .sa-icon-success {
+    background: var(--success-bg) !important;
+    color: var(--success-fg) !important;
+    border: 1px solid var(--success-bd);
+}
+
+#main-wrapper .sa-icon-warning {
+    background: var(--warning-bg) !important;
+    color: var(--warning-fg) !important;
+    border: 1px solid var(--warning-bd);
+}
+
+#main-wrapper .sa-icon-primary {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+    border: 1px solid var(--success-bd);
+}
+
+#main-wrapper .sa-review-link {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--surface-muted) !important;
+    color: var(--text-muted) !important;
+}
+
+#main-wrapper .sa-review-link:hover {
+    border-color: var(--primary) !important;
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+}
+
+/* Donut Legend: swatch kotak arsitektural 3px (bukan dot bulat) */
+#main-wrapper .sa-legend-panel {
+    background: var(--surface-muted) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 8px !important;
+}
+
+#main-wrapper .sa-legend-dot {
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 3px !important;
+    flex-shrink: 0;
+}
+
+#main-wrapper .sa-health-item,
+#main-wrapper .sa-sec-card,
+#main-wrapper .sa-metric {
+    border-radius: 8px !important;
+    border-color: var(--border-subtle) !important;
+    background: var(--surface-muted) !important;
+}
+
+#main-wrapper .sa-security-metric-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none !important;
+    color: inherit !important;
+    border-radius: 8px !important;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+#main-wrapper .sa-security-metric-link:hover {
+    border-color: var(--primary) !important;
+    background: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08) !important;
+}
+
+#main-wrapper .sa-security-metric-link:hover .sa-security-label {
+    color: var(--primary) !important;
+}
+
+#main-wrapper .sa-inline-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+#main-wrapper .sa-inline-link:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+}
+
+#main-wrapper .sa-health-icon {
+    border-radius: 8px !important;
+}
+
+#main-wrapper .sa-health-progress {
+    border-radius: 4px !important;
+    background: var(--border-subtle) !important;
+}
+
+#main-wrapper .sa-health-progress .progress-bar {
+    border-radius: 4px !important;
+    transform-origin: left center;
+    animation: sa-bar-fill 780ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+}
+
+/* ------------------------------------------------------------
+   6. FORM CONTROLS, BUTTONS, TAGS, TABLES, TABS (8px & 6px)
+   ------------------------------------------------------------ */
+#main-wrapper .search-pill-wrapper {
+    border-radius: 8px !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--input-border) !important;
+    box-shadow: none !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#main-wrapper .search-pill-wrapper:focus-within {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-ring) !important;
+}
+
+#main-wrapper .form-control,
+#main-wrapper .form-select,
+#main-wrapper select.form-control {
+    border-radius: 8px !important;
+    border: 1px solid var(--input-border) !important;
+    background-color: var(--surface) !important;
+    color: var(--text) !important;
+    font-size: 0.875rem !important;
+    box-shadow: none !important;
+}
+
+#main-wrapper .form-control:focus,
+#main-wrapper select.form-control:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-ring) !important;
+}
+
+#main-wrapper .btn,
+#main-wrapper .btn-pill,
+#main-wrapper .btn-jigate-primary,
+#main-wrapper .btn-jigate-outline,
+#main-wrapper .btn-oripio-primary,
+#main-wrapper .btn-oripio-light,
+#main-wrapper .btn-oripio-dark {
+    border-radius: 8px !important;
+    font-family: var(--sa-font) !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    box-shadow: none !important;
+}
+
+#main-wrapper .btn-jigate-primary,
+#main-wrapper .btn-oripio-primary {
+    background: var(--primary) !important;
+    border: 1px solid var(--primary) !important;
+    color: #ffffff !important;
+}
+
+#main-wrapper .btn-jigate-primary:hover,
+#main-wrapper .btn-oripio-primary:hover {
+    background: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22) !important;
+}
+
+#main-wrapper .btn-oripio-light,
+#main-wrapper .btn-jigate-outline {
+    background: var(--surface) !important;
+    border: 1px solid var(--input-border) !important;
+    color: var(--text-secondary) !important;
+}
+
+#main-wrapper .btn-oripio-light:hover,
+#main-wrapper .btn-jigate-outline:hover {
+    background: var(--surface-muted) !important;
+    border-color: var(--primary) !important;
+    color: var(--primary) !important;
+}
+
+#main-wrapper .btn-circle-action {
+    border-radius: 7px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--surface) !important;
+}
+
+#main-wrapper .btn-circle-action:hover {
+    background: var(--surface-muted) !important;
+    border-color: var(--input-border) !important;
+}
+
+/* Badges & Tags: 6px kotak rapi + border editorial (nol pill & nol dot) */
+#main-wrapper .jigate-tag,
+#main-wrapper .badge-pill-soft,
+#main-wrapper .sa-badge-normal,
+#main-wrapper .sa-badge-warning,
+#main-wrapper .sa-badge-critical,
+#main-wrapper .sa-badge-unknown {
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+    padding: 3px 9px !important;
+}
+
+#main-wrapper .jigate-tag-green,
+#main-wrapper .badge-soft-green {
+    background: var(--success-bg) !important;
+    color: var(--success-fg) !important;
+    border: 1px solid var(--success-bd) !important;
+}
+
+#main-wrapper .jigate-tag-blue,
+#main-wrapper .badge-soft-blue,
+#main-wrapper .jigate-tag-cyan {
+    background: var(--info-bg) !important;
+    color: var(--info-fg) !important;
+    border: 1px solid var(--info-bd) !important;
+}
+
+#main-wrapper .jigate-tag-amber,
+#main-wrapper .badge-soft-amber {
+    background: var(--warning-bg) !important;
+    color: var(--warning-fg) !important;
+    border: 1px solid var(--warning-bd) !important;
+}
+
+#main-wrapper .jigate-tag-rose,
+#main-wrapper .badge-soft-rose {
+    background: var(--danger-bg) !important;
+    color: var(--danger-fg) !important;
+    border: 1px solid var(--danger-bd) !important;
+}
+
+#main-wrapper .jigate-tag-gray,
+#main-wrapper .badge-soft-gray {
+    background: var(--slate-bg) !important;
+    color: var(--slate-fg) !important;
+    border: 1px solid var(--slate-bd) !important;
+}
+
+#main-wrapper .jigate-tag-purple {
+    background: #f3effe !important;
+    color: #5b21b6 !important;
+    border: 1px solid #ddd6fe !important;
+}
+
+/* Tables */
+#main-wrapper .table-jigate thead th,
+#main-wrapper .table thead th {
+    background: #f8fafc !important;
+    color: var(--text-muted) !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-top: none !important;
+    padding: 11px 14px !important;
+}
+
+#main-wrapper .table-jigate tbody td,
+#main-wrapper .table tbody td {
+    border-top: 1px solid var(--border-subtle) !important;
+    padding: 12px 14px !important;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+
+#main-wrapper .table-jigate tbody tr:hover,
+#main-wrapper .table-hover tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* Configuration Settings Tabs */
+#main-wrapper #settingTabs.nav-tabs {
+    border-bottom: 1px solid var(--border) !important;
+    gap: 4px;
+}
+
+#main-wrapper #settingTabs.nav-tabs .nav-link {
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 6px 6px 0 0 !important;
+    color: var(--text-muted) !important;
+    font-size: 0.83rem !important;
+    font-weight: 600 !important;
+    padding: 10px 14px !important;
+    background: transparent !important;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+#main-wrapper #settingTabs.nav-tabs .nav-link:hover {
+    color: var(--text) !important;
+    background: var(--surface-muted) !important;
+}
+
+#main-wrapper #settingTabs.nav-tabs .nav-link.active {
+    color: var(--primary) !important;
+    border-bottom-color: var(--primary) !important;
+    background: transparent !important;
+}
+
+/* Pagination */
+#main-wrapper .pagination .page-link {
+    border-radius: 7px !important;
+    border-color: var(--border) !important;
+    color: var(--text-secondary) !important;
+    font-family: var(--sa-mono);
+    font-size: 0.8rem;
+}
+
+#main-wrapper .pagination .page-item.active .page-link {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #ffffff !important;
+}
+
+/* Alerts & Modals (termasuk modal di @section('modals') di luar #main-wrapper) */
+#main-wrapper .alert,
+.modal .alert {
+    border-radius: 8px !important;
+}
+
+.modal .btn-oripio-primary {
+    border-radius: 8px !important;
+    background: var(--primary) !important;
+    border: 1px solid var(--primary) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+
+.modal .btn-oripio-primary:hover {
+    background: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
+    color: #ffffff !important;
+}
+
+.modal .btn-oripio-light {
+    border-radius: 8px !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--input-border) !important;
+    color: var(--text-secondary) !important;
+    font-weight: 600 !important;
+}
+
+.modal .btn-oripio-light:hover {
+    background: var(--surface-muted) !important;
+    border-color: var(--primary) !important;
+    color: var(--primary) !important;
+}
+
+.modal .jigate-tag-green {
+    border-radius: 6px !important;
+    background: var(--success-bg) !important;
+    color: var(--success-fg) !important;
+    border: 1px solid var(--success-bd) !important;
+    font-weight: 600 !important;
+    padding: 2px 8px !important;
+}
+
+.modal .table-jigate thead th {
+    background: #f8fafc !important;
+    color: var(--text-muted) !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 10px 14px !important;
+}
+
+.modal .table-jigate tbody td {
+    border-top: 1px solid var(--border-subtle) !important;
+    padding: 11px 14px !important;
+}
+
+/* ------------------------------------------------------------
+   7. ODOMETER DIGIT REEL & KOREOGRAFI MOTION
+   ------------------------------------------------------------ */
+#main-wrapper .odometer-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: 1.12 !important;
+    vertical-align: bottom;
+}
+
+#main-wrapper .odometer-slot {
+    display: inline-block;
+    height: 1.12em;
+    overflow: hidden;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: 1.12em !important;
+    vertical-align: bottom;
+}
+
+#main-wrapper .odometer-reel {
+    display: flex;
+    flex-direction: column;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    transition: transform var(--odo-dur, 980ms) cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--odo-delay, 0ms);
+}
+
+#main-wrapper .odometer-digit {
+    display: block;
+    height: 1.12em;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: 1.12em !important;
+    text-align: center;
+    user-select: none;
+}
+
+#main-wrapper .odometer-sep {
+    display: inline-block;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: 1.12em !important;
+    padding: 0 0.02em;
+}
+
+@keyframes sa-card-spring {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes sa-bar-fill {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes sa-row-in {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+#main-wrapper [data-reveal] {
+    animation: sa-card-spring 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--d, 0ms);
+}
+
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr {
+    animation: sa-row-in 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(1) { animation-delay: 140ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(2) { animation-delay: 185ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(3) { animation-delay: 230ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(4) { animation-delay: 275ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(5) { animation-delay: 320ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(6) { animation-delay: 365ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(7) { animation-delay: 410ms; }
+body:not(.page-settled) #main-wrapper [data-stagger-rows] tr:nth-child(8) { animation-delay: 455ms; }
+
+@media (max-width: 991.98px) {
+    #main-wrapper .nav-header {
+        background: transparent !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        padding: 0 8px 0 56px !important;
+    }
+
+    #main-wrapper .nav-header .brand-logo {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+        transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        will-change: opacity, transform;
+    }
+
+    #main-wrapper .nav-header .brand-logo > div {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+    }
+
+    #main-wrapper .nav-header .brand-logo img {
+        height: 32px !important;
+        width: auto !important;
+        max-width: 36px !important;
+        object-fit: contain !important;
+    }
+
+    #main-wrapper .nav-header .brand-title {
+        margin-left: 0 !important;
+    }
+
+    #main-wrapper .nav-header .brand-title .sa-brand-title-name,
+    #main-wrapper .nav-header .brand-title span {
+        font-size: 1rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.04em !important;
+        line-height: 1.15 !important;
+    }
+
+    body.superadmin-drawer-open #main-wrapper .nav-header .brand-logo {
+        opacity: 0 !important;
+        transform: translate3d(-10px, 0, 0) !important;
+        pointer-events: none !important;
+    }
+
+    #main-wrapper .quixnav,
+    #main-wrapper.menu-toggle .quixnav {
+        transform: translate3d(-100%, 0, 0) !important;
+        transition:
+            transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0.32s ease,
+            box-shadow 0.32s ease !important;
+        will-change: transform;
+    }
+
+    #main-wrapper .sidebar-mobile-brand {
+        gap: 12px !important;
+    }
+
+    #main-wrapper .sidebar-mobile-brand img {
+        height: 32px !important;
+        max-width: 36px !important;
+    }
+
+    #main-wrapper .sidebar-mobile-brand-text strong {
+        font-size: 1rem !important;
+        letter-spacing: 0.04em !important;
+    }
+
+    #main-wrapper .sidebar-backdrop {
+        display: block !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        background: rgba(15, 23, 42, 0.42) !important;
+        backdrop-filter: blur(2px) !important;
+        transition: opacity 0.28s ease !important;
+        will-change: opacity;
+    }
+
+    body.superadmin-drawer-open #main-wrapper .sidebar-backdrop {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #main-wrapper [data-reveal],
+    #main-wrapper .sa-health-progress .progress-bar,
+    #main-wrapper [data-stagger-rows] tr {
+        animation: none !important;
+    }
+
+    #main-wrapper .odometer-reel,
+    #main-wrapper .quixnav,
+    #main-wrapper .sidebar-backdrop,
+    #main-wrapper .nav-header .brand-logo {
+        transition: none !important;
+    }
+}

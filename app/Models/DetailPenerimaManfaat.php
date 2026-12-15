@@ -37,29 +37,27 @@ class DetailPenerimaManfaat extends Model
         return $this->belongsTo(Rekapan::class, 'id_laporan', 'id_laporan');
     }
 
-    // Relasi ke informasi anak
+    // Relasi ke informasi anak. Nama snake_case adalah nama kanonis yang
+    // dipakai API mobile (detail_penerima_manfaat.informasi_anak).
     public function informasi_anak()
     {
         return $this->hasMany(InformasiAnak::class, 'id_penerima', 'id_penerima');
     }
+
+    /**
+     * Alias camelCase untuk kode lama yang masih memakai
+     * `detailPenerimaManfaat.informasiAnak`.
+     */
+    public function informasiAnak()
+    {
+        return $this->informasi_anak();
+    }
     // NIK
     public function getNikAttribute($value)
     {
-        try {
-            return Crypt::decryptString($value);
-        } catch (\Exception $e) {
-            return $value; 
+        if ($value === null || $value === '') {
+            return $value;
         }
-    }
-
-    public function setNikAttribute($value)
-    {
-        $this->attributes['nik'] = Crypt::encryptString($value);
-    }
-
-    // No Telepon
-    public function getNoTelpAttribute($value)
-    {
         try {
             return Crypt::decryptString($value);
         } catch (\Exception $e) {
@@ -67,8 +65,34 @@ class DetailPenerimaManfaat extends Model
         }
     }
 
-    public function setNoTelpAttribute($value)
+    public function setNikAttribute($value)
     {
-        $this->attributes['notelp'] = Crypt::encryptString($value);
+        if ($value === null || trim((string) $value) === '') {
+            $this->attributes['nik'] = null;
+            return;
+        }
+        $this->attributes['nik'] = Crypt::encryptString((string) $value);
+    }
+
+    // No Telepon (nama kolom DB: `notelp`, tanpa underscore)
+    public function getNotelpAttribute($value)
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+        try {
+            return Crypt::decryptString($value);
+        } catch (\Exception $e) {
+            return $value;
+        }
+    }
+
+    public function setNotelpAttribute($value)
+    {
+        if ($value === null || trim((string) $value) === '') {
+            $this->attributes['notelp'] = null;
+            return;
+        }
+        $this->attributes['notelp'] = Crypt::encryptString((string) $value);
     }
 }
